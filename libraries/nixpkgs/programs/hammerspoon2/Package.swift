@@ -17,22 +17,23 @@ let package = Package(
   platforms: [.macOS(.v26)],
   dependencies: [
     .package(url: "https://github.com/sparkle-project/Sparkle", from: "2.8.0"),
-    .package(url: "https://github.com/cmsj/AXSwift", branch: "main"),
-    .package(url: "https://github.com/cmsj/javascript-core-extras", branch: "main"),
-    .package(url: "https://github.com/cmsj/swift-commandlinekit", branch: "master"),
-    .package(url: "https://github.com/cmsj/swift-mqtt", branch: "main"),
+    .package(url: "https://github.com/Hammerspoon/AXSwift", branch: "main"),
+    .package(url: "https://github.com/Hammerspoon/javascript-core-extras", branch: "main"),
+    .package(url: "https://github.com/Hammerspoon/swift-commandlinekit", branch: "master"),
+    .package(url: "https://github.com/Hammerspoon/swift-mqtt", branch: "main"),
   ],
   targets: [
+    // Named HSScreenPrivate, SwiftPM would make HSScreenPrivate.h the only header in its module
     .target(
-      name: "HSScreenPrivate",
+      name: "HSScreenObjC",
       path: "Hammerspoon 2/Modules/hs.screen",
-      sources: ["HSScreenPrivate.m"],
+      sources: ["HSScreenPrivate.m", "HSSpacesPrivate.m"],
       publicHeadersPath: "."
     ),
     .executableTarget(
       name: "Hammerspoon 2",
       dependencies: [
-        "HSScreenPrivate",
+        "HSScreenObjC",
         .product(name: "Sparkle", package: "Sparkle"),
         .product(name: "AXSwift", package: "AXSwift"),
         .product(name: "JavaScriptCoreExtras", package: "javascript-core-extras"),
@@ -46,6 +47,8 @@ let package = Package(
         "Modules/hs.midi_/README_FOLDER_NAME.md",
         "Modules/hs.screen/HSScreenPrivate.h",
         "Modules/hs.screen/HSScreenPrivate.m",
+        "Modules/hs.screen/HSSpacesPrivate.h",
+        "Modules/hs.screen/HSSpacesPrivate.m",
       ],
       swiftSettings: concurrency + [
         .swiftLanguageMode(.v6),

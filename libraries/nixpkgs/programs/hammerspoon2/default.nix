@@ -12,18 +12,18 @@
 
 buildSwiftPackage (finalAttrs: {
   pname = "hammerspoon2";
-  version = "0.0.18";
+  version = "1.0.0-beta.1";
 
   src = fetchFromGitHub {
-    owner = "cmsj";
+    owner = "Hammerspoon";
     repo = "Hammerspoon2";
     tag = finalAttrs.version;
-    hash = "sha256-iVskJBpuslIMY8WmwK4iUZYZzdZbEcXsZuykxRtj3XQ=";
+    hash = "sha256-5kS0vXPlsf1Nyes9dvqFlYMQn2WNdW32u0u8JMuHM2g=";
   };
 
   swiftpmManifest = ./Package.swift;
   swiftpmResolved = "Hammerspoon 2.xcodeproj/project.xcworkspace/xcshareddata/swiftpm/Package.resolved";
-  swiftpmDepsHash = "sha256-dG7fgRzUWMHGhfOtdtlkUwXZ8JlyYJOBw02e8gcO6bU=";
+  swiftpmDepsHash = "sha256-lKOou3J0NUwXkSSNcwrnOVSRvE+kl64xnOzYRJnt6pk=";
   # Xcode-only lint plugin, and its binary target is not an XCFramework
   swiftpmExcludedPins = [ "swiftlintplugins" ];
 
@@ -114,6 +114,8 @@ buildSwiftPackage (finalAttrs: {
 
   passthru.updateScript = nix-update-script {
     extraArgs = [
+      # Follow the 1.0.0 pre-releases; nix-update ranks 1.0.0 below 1.0.0-rc, so drop this once it ships
+      "--version=unstable"
       "--custom-dep"
       "swiftpmVendor"
     ];
@@ -121,8 +123,8 @@ buildSwiftPackage (finalAttrs: {
 
   meta = {
     description = "A modernized rewrite of Hammerspoon - a powerful macOS application for automating your Mac using JavaScript.";
-    homepage = "https://github.com/cmsj/Hammerspoon2";
-    changelog = "https://github.com/cmsj/Hammerspoon2/releases/tag/${finalAttrs.version}";
+    homepage = "https://github.com/Hammerspoon/Hammerspoon2";
+    changelog = "https://github.com/Hammerspoon/Hammerspoon2/releases/tag/${finalAttrs.version}";
     license = lib.licenses.mit;
     maintainers = with lib.maintainers; [ sudosubin ];
     platforms = lib.platforms.darwin;
