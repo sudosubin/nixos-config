@@ -36,6 +36,7 @@
         ntn
         querypie-cli
         ripgrep
+        spotify
         unzip
       ];
 

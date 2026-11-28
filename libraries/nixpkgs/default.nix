@@ -165,6 +165,7 @@
       "redisinsight"
       "sentry"
       "slack"
+      "spotify"
       "vscode-extension-anthropic-claude-code"
       # pkgs.firefox-addons
       "onepassword-password-manager"
