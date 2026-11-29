@@ -15,14 +15,14 @@
 
 buildPythonPackage (finalAttrs: {
   pname = "sqlit-provider-querypie";
-  version = "0.1.0";
+  version = "0.1.1";
   pyproject = true;
 
   src = fetchFromGitHub {
     owner = "sudosubin";
     repo = "sqlit-provider-querypie";
     tag = "v${finalAttrs.version}";
-    hash = "sha256-hv+sBxh6mqDB7U8qY1zxprMFNmMje4SsSTm3T96RRhg=";
+    hash = "sha256-t56MuiG/c2kBd3m2qxCKTY9wUEIrGdnk7ufLScO8kpc=";
   };
 
   build-system = [ hatchling ];

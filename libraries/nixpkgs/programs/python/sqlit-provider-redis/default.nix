@@ -9,14 +9,14 @@
 
 buildPythonPackage (finalAttrs: {
   pname = "sqlit-provider-redis";
-  version = "0.1.0";
+  version = "0.1.1";
   pyproject = true;
 
   src = fetchFromGitHub {
     owner = "sudosubin";
     repo = "sqlit-provider-redis";
     tag = "v${finalAttrs.version}";
-    hash = "sha256-HA30SGVahuvsRbUNWngqVO1PJnQGpCMlwuOdRzIG0EE=";
+    hash = "sha256-9qIlket3x+SEYJvoSjiwCouw0YkzpNmef0DZxFWnP60=";
   };
 
   build-system = [ hatchling ];
