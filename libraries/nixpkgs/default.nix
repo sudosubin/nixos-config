@@ -54,6 +54,24 @@
     (final: prev: {
       python3Packages = prev.python3Packages.overrideScope (
         f: p: {
+          pyobjc-framework-UniformTypeIdentifiers =
+            f.callPackage ./programs/python/pyobjc-framework-uniformtypeidentifiers
+              { };
+          # Fix: https://github.com/NixOS/nixpkgs/issues/563742
+          pywebview = p.pywebview.overridePythonAttrs (
+            attrs:
+            lib.optionalAttrs prev.stdenv.hostPlatform.isDarwin {
+              # The cocoa backend does not use Qt.
+              dependencies = lib.subtractLists [ p.pyside6 p.qtpy ] attrs.dependencies ++ [
+                f.pyobjc-framework-UniformTypeIdentifiers
+              ];
+              meta = attrs.meta // {
+                broken = false;
+              };
+            }
+          );
+          sqlit-provider-querypie = f.callPackage ./programs/python/sqlit-provider-querypie { };
+          sqlit-provider-redis = f.callPackage ./programs/python/sqlit-provider-redis { };
           toml-fmt-common = f.callPackage ./programs/python/toml-fmt-common { };
         }
       );
@@ -61,7 +79,13 @@
     (final: prev: {
       sqlit-tui = prev.sqlit-tui.overridePythonAttrs (attrs: {
         patches = (attrs.patches or [ ]) ++ [ ./patches/sqlit-tui-sort-connections.patch ];
-        dependencies = (attrs.dependencies or [ ]) ++ [ final.python3Packages.pymysql ];
+        dependencies =
+          (attrs.dependencies or [ ])
+          ++ (with final.python3Packages; [
+            pymysql
+            sqlit-provider-querypie
+            sqlit-provider-redis
+          ]);
         disabledTestPaths = (attrs.disabledTestPaths or [ ]) ++ [ "tests/ui" ];
         disabledTests = builtins.filter (test: test != "tests/ui/") (attrs.disabledTests or [ ]);
       });
