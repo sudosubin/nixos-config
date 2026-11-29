@@ -14,6 +14,7 @@
           --set PI_AGENT_DIR "${config.xdg.configHome}/pi/agent/sessions"
       '';
     }))
+    agent-firefox
     deepwiki-cli
     grep-app-cli
   ];
@@ -111,14 +112,17 @@
       quietStartup = true;
       theme = "github-dark";
     };
-    skills = with pkgs.agent-skills.github; [
+    skills = [
+      pkgs.agent-firefox.skill
+    ]
+    ++ (with pkgs.agent-skills.github; [
       hamsurang.kit.deepwiki-cli
       getsentry.cli.sentry-cli
       (toss.es-toolkit.guide.override { name = "es-toolkit-guide"; })
       (toss.es-toolkit.recommend.override { name = "es-toolkit-recommend"; })
       vercel-labs.agent-browser.agent-browser
       vercel-labs.agent-skills.react-best-practices
-    ];
+    ]);
     themes = {
       # toolSuccessBg = #0d1117 + #0ac74033
       # toolErrorBg = #0d1117 + #ff808033

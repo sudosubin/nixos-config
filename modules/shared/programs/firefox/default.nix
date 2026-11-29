@@ -7,6 +7,7 @@
 {
   programs.firefox = {
     enable = true;
+    nativeMessagingHosts = [ pkgs.agent-firefox ];
 
     policies = {
       DisableFirefoxScreenshots = true;
@@ -99,6 +100,7 @@
       extensions = {
         force = true;
         packages = with pkgs.firefox-addons; [
+          agent-firefox
           always-in-container
           multi-account-containers
           onepassword-password-manager

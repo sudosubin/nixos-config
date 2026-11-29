@@ -102,6 +102,7 @@
         ;
     })
     (final: prev: {
+      agent-firefox = final.callPackage ./programs/agent-firefox { };
       agent-slack = final.callPackage ./programs/agent-slack { };
       amazon-ember = final.callPackage ./programs/fonts/amazon-ember { };
       clop = final.callPackage ./programs/clop { };
@@ -110,6 +111,7 @@
       deskpad = final.callPackage ./programs/deskpad { };
       figma-agent = final.callPackage ./programs/figma-agent { };
       firefox-addons = prev.firefox-addons // {
+        agent-firefox = final.agent-firefox.extension;
         always-in-container = final.callPackage ./programs/firefox-addons/always-in-container { };
         trancyfordesktop = final.callPackage ./programs/firefox-addons/trancyfordesktop { };
       };
