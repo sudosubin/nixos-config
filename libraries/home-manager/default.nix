@@ -30,7 +30,6 @@ in
     ./programs/music-decoy
     ./programs/orbstack
     ./programs/pi
-    ./programs/redisinsight
     ./programs/snapzy
     ./programs/sqlit
 

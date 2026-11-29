@@ -158,7 +158,6 @@
       pravka = final.callPackage ./programs/pravka { };
       pyproject-fmt = final.callPackage ./programs/pyproject-fmt { };
       querypie-cli = final.callPackage ./programs/querypie-cli { };
-      redisinsight = final.callPackage ./programs/redisinsight { };
       s-core-dream = final.callPackage ./programs/fonts/s-core-dream { };
       sentry = final.callPackage ./programs/sentry { };
       snapzy = final.callPackage ./programs/snapzy { };
@@ -188,7 +187,6 @@
       "ngrok"
       "orbstack"
       "postman"
-      "redisinsight"
       "sentry"
       "slack"
       "spotify"

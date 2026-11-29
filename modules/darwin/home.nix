@@ -85,7 +85,6 @@
         ../darwin/programs/hammerspoon2
         ../darwin/programs/homerow
         ../darwin/programs/music-decoy
-        ../darwin/programs/redisinsight
         ../darwin/programs/snapzy
         ../darwin/programs/sops
       ];
