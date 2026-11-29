@@ -23,15 +23,6 @@ buildPythonPackage (finalAttrs: {
     darwin.DarwinTools # sw_vers
   ];
 
-  # Same pyobjc_setup.py fixes as the other nixpkgs pyobjc frameworks: https://github.com/ronaldoussoren/pyobjc/pull/641
-  postPatch = ''
-    substituteInPlace pyobjc_setup.py \
-      --replace-fail "-buildversion" "-buildVersion" \
-      --replace-fail "-productversion" "-productVersion" \
-      --replace-fail "/usr/bin/sw_vers" "sw_vers" \
-      --replace-fail "/usr/bin/xcrun" "xcrun"
-  '';
-
   dependencies = [
     pyobjc-core
     pyobjc-framework-Cocoa

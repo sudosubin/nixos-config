@@ -12,13 +12,13 @@
 
 buildSwiftPackage (finalAttrs: {
   pname = "hammerspoon2";
-  version = "1.0.0-beta.1";
+  version = "1.0.0-beta.4";
 
   src = fetchFromGitHub {
     owner = "Hammerspoon";
     repo = "Hammerspoon2";
     tag = finalAttrs.version;
-    hash = "sha256-5kS0vXPlsf1Nyes9dvqFlYMQn2WNdW32u0u8JMuHM2g=";
+    hash = "sha256-C3gvDGaOtpuyy+IPRAb65kl1MLXmqDCLSMicoFGibE4=";
   };
 
   swiftpmManifest = ./Package.swift;
@@ -44,6 +44,12 @@ buildSwiftPackage (finalAttrs: {
     # nixpkgs' SDK lacks the sqlite3.h its SQLite3 module map needs; Bridging-Header.h includes sqlite
     substituteInPlace "Hammerspoon 2/Modules/node/NodeModuleSQLite.swift" \
       --replace-fail "import SQLite3" ""
+
+    # @Entry expands through SwiftUIMacros, a plugin that ships only with Xcode
+    substituteInPlace "Hammerspoon 2/Windows/ConsoleView.swift" \
+      --replace-fail "@Entry var focusConsoleSearch: (() -> Void)?" \
+        "struct FocusConsoleSearchKey: FocusedValueKey { typealias Value = () -> Void }
+        var focusConsoleSearch: (() -> Void)? { get { self[FocusConsoleSearchKey.self] } set { self[FocusConsoleSearchKey.self] = newValue } }"
 
     # Sources Xcode compiles into more than one target
     cp HammerspoonOSAScriptHelper/HSOSAScriptShared.swift "Hammerspoon 2/"

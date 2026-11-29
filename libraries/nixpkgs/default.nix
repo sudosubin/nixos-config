@@ -42,6 +42,15 @@
         else
           prev.firefox-gnome-theme;
     })
+    # Fix: https://github.com/NixOS/nixpkgs/issues/594855
+    (final: prev: {
+      haskellPackages = prev.haskellPackages.override {
+        overrides = f: p: {
+          language-docker = prev.haskell.lib.doJailbreak p.language-docker;
+          spdx = prev.haskell.lib.doJailbreak p.spdx;
+        };
+      };
+    })
     (final: prev: {
       open-vsx = prev.open-vsx // {
         pkief = prev.open-vsx.pkief // {

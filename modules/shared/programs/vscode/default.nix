@@ -36,7 +36,6 @@
           prisma.prisma
           redhat.java
           redhat.vscode-yaml
-          rust-lang.rust-analyzer
           samuelcolvin.jinjahtml
           shardulm94.trailing-spaces
           tamasfe.even-better-toml
@@ -52,6 +51,8 @@
         ++ (with (pkgs.forVSCodeVersion package.vscodeVersion).vscode-marketplace; [
           bierner.markdown-preview-github-styles
         ])
+        # open-vsx rust-analyzer requires a newer VS Code engine than VSCodium ships
+        ++ [ pkgs.vscode-extensions.rust-lang.rust-analyzer ]
         ++ [
           (pkgs.open-vsx.pkief.material-icon-theme.override {
             settings = {
