@@ -1,6 +1,7 @@
 {
   coreutils,
   fetchFromGitHub,
+  gitMinimal,
   installShellFiles,
   lib,
   nix-update-script,
@@ -13,18 +14,20 @@
 
 rustPlatform.buildRustPackage (finalAttrs: {
   pname = "linear-cli";
-  version = "3.1.0";
+  version = "4.0.0";
 
   src = fetchFromGitHub {
     owner = "schpet";
     repo = "linear-cli";
     tag = "v${finalAttrs.version}";
-    hash = "sha256-Bk4UPFqKVFH51iqiEhCSVfy/CX8CBnD8pHMMCIT83Pw=";
+    hash = "sha256-MoES5cwV9Yd41/CaOHRUWyMnONjR5GbSwB9rpXaHYXk=";
   };
 
-  cargoHash = "sha256-FTm/RheZVjqILLM+T9JF5agZQOZF2OILI8znfZvw4Ms=";
+  cargoHash = "sha256-uBvQ06Uuc4iLkfcMD1RjDN9hAzucWHBHffhmnb7rGOQ=";
 
   nativeBuildInputs = [ installShellFiles ];
+
+  nativeCheckInputs = [ gitMinimal ];
 
   # The upstream test helpers use system paths that are absent in the Nix sandbox.
   postPatch = lib.optionalString stdenv.hostPlatform.isLinux ''

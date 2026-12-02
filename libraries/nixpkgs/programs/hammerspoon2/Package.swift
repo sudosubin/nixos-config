@@ -30,10 +30,17 @@ let package = Package(
       sources: ["HSScreenPrivate.m", "HSSpacesPrivate.m"],
       publicHeadersPath: "."
     ),
+    .target(
+      name: "HSWindowObjC",
+      path: "Hammerspoon 2/Modules/hs.window",
+      sources: ["HSWindowPrivate.m"],
+      publicHeadersPath: "."
+    ),
     .executableTarget(
       name: "Hammerspoon 2",
       dependencies: [
         "HSScreenObjC",
+        "HSWindowObjC",
         .product(name: "Sparkle", package: "Sparkle"),
         .product(name: "AXSwift", package: "AXSwift"),
         .product(name: "JavaScriptCoreExtras", package: "javascript-core-extras"),
@@ -49,6 +56,8 @@ let package = Package(
         "Modules/hs.screen/HSScreenPrivate.m",
         "Modules/hs.screen/HSSpacesPrivate.h",
         "Modules/hs.screen/HSSpacesPrivate.m",
+        "Modules/hs.window/HSWindowPrivate.h",
+        "Modules/hs.window/HSWindowPrivate.m",
       ],
       swiftSettings: concurrency + [
         .swiftLanguageMode(.v6),

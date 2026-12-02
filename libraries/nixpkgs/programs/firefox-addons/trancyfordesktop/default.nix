@@ -2,10 +2,10 @@
 
 (firefox-addons.buildFirefoxXpiAddon {
   pname = "trancyfordesktop";
-  version = "8.0.2";
+  version = "8.0.3";
   addonId = "{29f42579-9618-4dc7-8647-eaad7cd3343e}";
-  url = "https://addons.mozilla.org/firefox/downloads/file/5298093/trancyfordesktop-8.0.2.xpi";
-  sha256 = "sha256-DtRLakuPqrDfMtaSbR4kdoW+01fapJHt87GeBRhw1Ts=";
+  url = "https://addons.mozilla.org/firefox/downloads/file/5328557/trancyfordesktop-8.0.3.xpi";
+  sha256 = "sha256-qECep0AAdsknW4n8sLNOG2WK+R7BjK4oa+GPzZCAjSs=";
   meta = {
     description = "Bilingual subtitles for YouTube, Disney+ and more, plus an AI translator for websites";
     homepage = "https://manual.trancy.org";

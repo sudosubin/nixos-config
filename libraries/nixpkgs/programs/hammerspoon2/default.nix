@@ -12,18 +12,18 @@
 
 buildSwiftPackage (finalAttrs: {
   pname = "hammerspoon2";
-  version = "1.0.0-beta.4";
+  version = "1.0.0-beta.5";
 
   src = fetchFromGitHub {
     owner = "Hammerspoon";
     repo = "Hammerspoon2";
     tag = finalAttrs.version;
-    hash = "sha256-C3gvDGaOtpuyy+IPRAb65kl1MLXmqDCLSMicoFGibE4=";
+    hash = "sha256-55rT6itMh3pJwUGj2Qoccv6D1GP8Zgwn6QUkqnUEzHI=";
   };
 
   swiftpmManifest = ./Package.swift;
   swiftpmResolved = "Hammerspoon 2.xcodeproj/project.xcworkspace/xcshareddata/swiftpm/Package.resolved";
-  swiftpmDepsHash = "sha256-lKOou3J0NUwXkSSNcwrnOVSRvE+kl64xnOzYRJnt6pk=";
+  swiftpmDepsHash = "sha256-F/hlcgQY0U5U18fR9BpSgWwgEVBPb1lbAJzZYQ/6SkE=";
   # Xcode-only lint plugin, and its binary target is not an XCFramework
   swiftpmExcludedPins = [ "swiftlintplugins" ];
 
