@@ -65,7 +65,7 @@ const vimTap = eventtap
   .addWatcher(
     [types.keyDown, types.keyUp],
     (event) => {
-      if (event.type === types.keyUp) {
+      if (event.code === types.keyUp) {
         return swallowed.delete(event.keyCode) ? eventtap.consume : eventtap.emit;
       }
 

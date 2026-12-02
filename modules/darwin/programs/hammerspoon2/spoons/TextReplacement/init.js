@@ -129,7 +129,7 @@ const obj = {
     tap = eventtap.addWatcher(
       [types.keyDown, types.leftMouseDown, types.rightMouseDown, types.otherMouseDown],
       (event) => {
-        if (event.type !== types.keyDown) return reset();
+        if (event.code !== types.keyDown) return reset();
         if (isOwn(event)) return eventtap.emit;
         return handleKey(event);
       },

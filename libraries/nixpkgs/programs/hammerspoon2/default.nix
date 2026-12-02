@@ -57,6 +57,14 @@ buildSwiftPackage (finalAttrs: {
     cp HammerspoonIPCBroker/HSIPCShared.swift "Hammerspoon 2/"
     cp HammerspoonIPCBroker/HSIPCShared.swift hs2/
 
+    # AMFI kills ad-hoc signed apps that claim keychain-access-groups, which needs a team ID
+    echo '<?xml version="1.0" encoding="UTF-8"?><plist version="1.0"><dict/></plist>' \
+      > "Hammerspoon 2/Hammerspoon 2.entitlements"
+
+    # The sources build for macOS 26, so keep the app launchable there
+    substituteInPlace "Hammerspoon 2.xcodeproj/project.pbxproj" \
+      --replace-fail "MACOSX_DEPLOYMENT_TARGET = 27.0" "MACOSX_DEPLOYMENT_TARGET = 26.0"
+
     # swift-mqtt only needs NWConnection, so it builds with the app's macOS 26 floor
     substituteInPlace Packages/swift-mqtt/Package.swift \
       --replace-fail 'platforms: [.macOS("27.0")]' 'platforms: [.macOS(.v26)]'
