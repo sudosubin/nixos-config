@@ -144,7 +144,7 @@
       deskpad = final.callPackage ./programs/deskpad { };
       figma-agent = final.callPackage ./programs/figma-agent { };
       firefox-addons = prev.firefox-addons // {
-        agent-firefox = final.agent-firefox.extension;
+        agent-firefox = final.callPackage ./programs/firefox-addons/agent-firefox { };
         always-in-container = final.callPackage ./programs/firefox-addons/always-in-container { };
         trancyfordesktop = final.callPackage ./programs/firefox-addons/trancyfordesktop { };
       };
