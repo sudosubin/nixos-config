@@ -105,7 +105,7 @@
     mutableSettings = true;
     settings = {
       collapseChangelog = true;
-      defaultModel = "gpt-6.1-sol";
+      defaultModel = "gpt-6.2-sol";
       defaultProvider = "openai-codex";
       defaultThinkingLevel = "xhigh";
       enableInstallTelemetry = false;
