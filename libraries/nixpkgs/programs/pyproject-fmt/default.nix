@@ -1,33 +1,39 @@
 {
   fetchFromGitHub,
   lib,
+  maturin,
   nix-update-script,
   python3Packages,
-  rustPlatform,
-  tombi,
+  rustPackages_1_100,
 }:
 
+let
+  inherit (rustPackages_1_100) rustPlatform;
+in
 python3Packages.buildPythonPackage rec {
   pname = "pyproject-fmt";
-  version = "2.30.6";
+  version = "2.31.5";
   pyproject = true;
 
   src = fetchFromGitHub {
     owner = "tox-dev";
     repo = "toml-fmt";
     rev = "${pname}/${version}";
-    sha256 = "sha256-B/8F2E4zEEIKww2oBHcHaJBgjYG8iT4lLjvEhRGVSuA=";
+    sha256 = "sha256-ZyBxv+kZ4NejxDYPr36ACgsNepy3xLJJTmF2577uGnE=";
   };
 
   sourceRoot = "${src.name}/pyproject-fmt";
   cargoRoot = "..";
 
   postPatch = ''
-    cp -r ${tombi.src}/www.schemastore.org "$cargoDepsCopy/"
-    cp -r ${tombi.src}/www.schemastore.tombi "$cargoDepsCopy/"
-
     substituteInPlace tests/test_pyproject_toml_fmt.py \
       --replace-fail "Path(sys.executable).parent" "Path(\"$out/bin\")"
+  '';
+
+  # maturinBuildHook builds the wheel directly, so run upstream's vendoring step.
+  postBuild = ''
+    export PYTHONPATH="${maturin.src}''${PYTHONPATH:+:$PYTHONPATH}"
+    python build_backend.py dist
   '';
 
   cargoDeps = rustPlatform.fetchCargoVendor {
@@ -36,22 +42,25 @@ python3Packages.buildPythonPackage rec {
       version
       src
       ;
-    hash = "sha256-BHUudUusEdS4Tg2rCWc2ZsvnwCABRMtJ9+7iN/TipMw=";
+    hash = "sha256-J5OhKMJGbzXx4vl+owrcGZpDP/rX2/aI0O6lfYGhT8U=";
   };
-
-  dependencies = with python3Packages; [
-    toml-fmt-common
-  ];
 
   env = {
     CARGO_TARGET_DIR = "./target";
   };
 
-  pythonImportsCheck = [ "pyproject_fmt" ];
+  pythonImportsCheck = [ "pyproject_fmt.__main__" ];
 
   nativeBuildInputs = [
     rustPlatform.cargoSetupHook
-    rustPlatform.maturinBuildHook
+    # The hook otherwise propagates nixpkgs' default Rust.
+    (rustPlatform.maturinBuildHook.overrideAttrs {
+      propagatedBuildInputs = [
+        maturin
+        rustPackages_1_100.cargo
+        rustPackages_1_100.rustc
+      ];
+    })
   ];
 
   nativeCheckInputs = with python3Packages; [

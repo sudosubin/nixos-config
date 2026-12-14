@@ -9,13 +9,13 @@
 
 buildSwiftPackage (finalAttrs: {
   pname = "snapzy";
-  version = "2.2.0";
+  version = "2.3.2";
 
   src = fetchFromGitHub {
     owner = "duongductrong";
     repo = "Snapzy";
     tag = "v${finalAttrs.version}";
-    hash = "sha256-8u7hYaQ4xM+SXJvqBE9Gpx8N/mGY1WFipcPxV2kaD7w=";
+    hash = "sha256-Wf8e7iiIDHCjbh2ThDiOUwPrcpzno6j0qbJhKNi6bRI=";
   };
 
   swiftpmManifest = ./Package.swift;
@@ -41,6 +41,13 @@ buildSwiftPackage (finalAttrs: {
   postPatch = ''
     # SwiftPM compiles every file in a C target
     find Packages/libwebp-Xcode/libwebp/{src,sharpyuv} -type f ! -name "*.[ch]" -delete
+
+    # The Nix SDK exposes FoundationModels but lacks Xcode's macro plugin.
+    substituteInPlace \
+      Snapzy/Features/Annotate/Agent/AnnotateAgentAppleIntelligenceProvider.swift \
+      Snapzy/Features/VideoEditor/Agent/VideoEditorAgentAppleCaptionsTool.swift \
+      Snapzy/Features/VideoEditor/Agent/VideoEditorAgentAppleTools.swift \
+      --replace-fail '#if canImport(FoundationModels)' '#if canImport(FoundationModels) && !SWIFT_PACKAGE'
   '';
 
   xcodeProject = "Snapzy.xcodeproj";

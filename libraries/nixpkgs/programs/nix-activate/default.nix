@@ -2,6 +2,7 @@
   fetchFromGitHub,
   lib,
   libgit2,
+  nix-update-script,
   openssl,
   pkg-config,
   rustPlatform,
@@ -9,22 +10,24 @@
 
 rustPlatform.buildRustPackage (finalAttrs: {
   pname = "nix-activate";
-  version = "0.1.0";
+  version = "0.1.1";
 
   src = fetchFromGitHub {
     owner = "sudosubin";
     repo = finalAttrs.pname;
-    rev = "c2336a6";
-    hash = "sha256-BiFwkWfvuPf64SX9PTZllOJq0RKJbbh2vlMOIlEzEkI=";
+    tag = "v${finalAttrs.version}";
+    hash = "sha256-6RcPKBHxekkNKdnXd4TDLB9SnI2nXbwcSl/aY9eKBEY=";
   };
 
-  cargoHash = "sha256-xO753cda/cUm/Z6tgC3BC3xRX2gHmTsvjOCITvbxWfU=";
+  cargoHash = "sha256-twZuB7gZABMYiavw89L+/Ov/s6QsdGKfb7TZHNy7g0o=";
 
   nativeBuildInputs = [ pkg-config ];
   buildInputs = [
     libgit2
     openssl
   ];
+
+  passthru.updateScript = nix-update-script { };
 
   meta = with lib; {
     description = "A simple script to enable nix flake direnv from current directory or external flake repository";

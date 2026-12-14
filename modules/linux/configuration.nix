@@ -40,7 +40,7 @@
   boot.plymouth.enable = true;
 
   # Enable opengl, vdpau
-  hardware.opengl.enable = true;
+  hardware.graphics.enable = true;
 
   environment.variables = {
     LIBVA_DRIVER_NAME = "radeonsi";
@@ -77,7 +77,7 @@
   # services.printing.enable = true;
 
   # Enable sound.
-  hardware.pulseaudio.enable = true;
+  services.pulseaudio.enable = true;
 
   # Enable touchpad support (enabled default in most desktopManager).
   # services.xserver.libinput.enable = true;

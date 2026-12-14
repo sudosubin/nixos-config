@@ -7,11 +7,11 @@
 {
   programs.rofi = {
     enable = true;
-    font = "mono 12";
-    terminal = lib.getExe pkgs.wezterm;
-    cycle = true;
     theme = "Arc-Dark";
-    extraConfig = {
+    settings = {
+      font = "mono 12";
+      terminal = lib.getExe pkgs.wezterm;
+      cycle = true;
       modi = "window,run";
     };
   };

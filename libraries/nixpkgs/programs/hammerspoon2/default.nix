@@ -12,24 +12,24 @@
 
 buildSwiftPackage (finalAttrs: {
   pname = "hammerspoon2";
-  version = "1.0.0-beta.5";
+  version = "1.0.0-beta.9";
 
   src = fetchFromGitHub {
     owner = "Hammerspoon";
     repo = "Hammerspoon2";
     tag = finalAttrs.version;
-    hash = "sha256-55rT6itMh3pJwUGj2Qoccv6D1GP8Zgwn6QUkqnUEzHI=";
+    hash = "sha256-Dm84OFrWnphUJCxxhbmj7DGlWtRiNmXgwAZk5OndafI=";
   };
 
   swiftpmManifest = ./Package.swift;
   swiftpmResolved = "Hammerspoon 2.xcodeproj/project.xcworkspace/xcshareddata/swiftpm/Package.resolved";
-  swiftpmDepsHash = "sha256-F/hlcgQY0U5U18fR9BpSgWwgEVBPb1lbAJzZYQ/6SkE=";
+  swiftpmDepsHash = "sha256-KZI4S5rSRIFzx3i+RFuhlE9jqeH1vrCAOxpIDVja5e0=";
   # Xcode-only lint plugin, and its binary target is not an XCFramework
   swiftpmExcludedPins = [ "swiftlintplugins" ];
 
   npmDeps = fetchNpmDeps {
     inherit (finalAttrs) src;
-    hash = "sha256-/UpOlZMg3pu6HgnTLdN11Rz+Zo+Or8Pzu9XmrJdPDBM=";
+    hash = "sha256-nMLCTvEd7TgBPLh0x7F913D3AwOzJR3dHIjqlKaDWks=";
   };
 
   nativeBuildInputs = [
@@ -51,6 +51,13 @@ buildSwiftPackage (finalAttrs: {
         "struct FocusConsoleSearchKey: FocusedValueKey { typealias Value = () -> Void }
         var focusConsoleSearch: (() -> Void)? { get { self[FocusConsoleSearchKey.self] } set { self[FocusConsoleSearchKey.self] = newValue } }"
 
+    # Look up the macOS 27 setter at runtime when building with the macOS 26 SDK.
+    substituteInPlace "Hammerspoon 2/Utilities/JSMenuBuilder.swift" \
+      --replace-fail 'item.preferredImageVisibility = .visible' \
+        'if item.responds(to: NSSelectorFromString("setPreferredImageVisibility:")) {
+                item.setValue(1, forKey: "preferredImageVisibility") // .visible
+            }'
+
     # Sources Xcode compiles into more than one target
     cp HammerspoonOSAScriptHelper/HSOSAScriptShared.swift "Hammerspoon 2/"
     cp "Hammerspoon 2/Utilities/LoggingLevels.swift" hs2/
@@ -64,6 +71,9 @@ buildSwiftPackage (finalAttrs: {
     # The sources build for macOS 26, so keep the app launchable there
     substituteInPlace "Hammerspoon 2.xcodeproj/project.pbxproj" \
       --replace-fail "MACOSX_DEPLOYMENT_TARGET = 27.0" "MACOSX_DEPLOYMENT_TARGET = 26.0"
+    # Release tags can be newer than the project version used for the app bundle.
+    sed -i -E 's/(MARKETING_VERSION = )[^;]+;/\1"${finalAttrs.version}";/' \
+      "Hammerspoon 2.xcodeproj/project.pbxproj"
 
     # swift-mqtt only needs NWConnection, so it builds with the app's macOS 26 floor
     substituteInPlace Packages/swift-mqtt/Package.swift \

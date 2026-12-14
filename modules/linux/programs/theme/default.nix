@@ -19,6 +19,7 @@
     };
 
     gtk2.configLocation = "${config.xdg.configHome}/gtk-2.0/gtkrc";
+    gtk4.theme = config.gtk.theme;
     gtk3.extraConfig = {
       "gtk-application-prefer-dark-theme" = true;
     };
@@ -28,6 +29,7 @@
   };
 
   home.pointerCursor = {
+    enable = true;
     package = pkgs.apple-cursor;
     name = "macOS";
     size = 22;

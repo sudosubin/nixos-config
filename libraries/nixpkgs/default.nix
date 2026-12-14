@@ -11,11 +11,7 @@
     inputs.nix-vscode-extensions.overlays.default
     (final: prev: {
       atuin = prev.atuin.overrideAttrs (attrs: {
-        patches = (attrs.patches or [ ]) ++ [
-          ./patches/atuin-isolate-resume-tests.patch
-          ./patches/atuin-redaction-initialization.patch
-        ];
-        dontUseCargoParallelTests = true;
+        patches = (attrs.patches or [ ]) ++ [ ./patches/atuin-redaction-initialization.patch ];
       });
     })
     (final: prev: {
@@ -41,15 +37,6 @@
           })
         else
           prev.firefox-gnome-theme;
-    })
-    # Fix: https://github.com/NixOS/nixpkgs/issues/594855
-    (final: prev: {
-      haskellPackages = prev.haskellPackages.override {
-        overrides = f: p: {
-          language-docker = prev.haskell.lib.doJailbreak p.language-docker;
-          spdx = prev.haskell.lib.doJailbreak p.spdx;
-        };
-      };
     })
     (final: prev: {
       open-vsx = prev.open-vsx // {
@@ -81,7 +68,6 @@
           );
           sqlit-provider-querypie = f.callPackage ./programs/python/sqlit-provider-querypie { };
           sqlit-provider-redis = f.callPackage ./programs/python/sqlit-provider-redis { };
-          toml-fmt-common = f.callPackage ./programs/python/toml-fmt-common { };
         }
       );
     })
@@ -95,8 +81,6 @@
             sqlit-provider-querypie
             sqlit-provider-redis
           ]);
-        disabledTestPaths = (attrs.disabledTestPaths or [ ]) ++ [ "tests/ui" ];
-        disabledTests = builtins.filter (test: test != "tests/ui/") (attrs.disabledTests or [ ]);
       });
     })
     (final: prev: {
@@ -115,12 +99,12 @@
       final: prev:
       lib.optionalAttrs prev.stdenvNoCC.hostPlatform.isDarwin {
         yabai = prev.yabai.overrideAttrs (oldAttrs: {
-          version = "7.1.25-unstable-2026-11-11";
+          version = "7.1.25-unstable-2026-12-03";
           src = prev.fetchFromGitHub {
             owner = "asmvik";
             repo = "yabai";
-            rev = "b2dc8b4c892d74738a6e865d73048ed2dc3c9ed1";
-            hash = "sha256-Nx/zAWis8ZRE/8gkzbE02//zCCGVtMxqhBrV3ikJ+xs=";
+            rev = "b96339d1f8c2bbb45387154da830e96c987a116c";
+            hash = "sha256-1/mI43/LfrhZnpi4IFuZPjKvYQFOJ7fwADxEbFlqcjw=";
           };
           postPatch = builtins.replaceStrings [ " -Wl,-no_uuid" ] [ "" ] oldAttrs.postPatch;
           doInstallCheck = false;

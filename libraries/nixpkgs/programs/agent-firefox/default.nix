@@ -10,16 +10,16 @@
 
 rustPlatform.buildRustPackage (finalAttrs: {
   pname = "agent-firefox";
-  version = "0.1.1";
+  version = "0.1.3";
 
   src = fetchFromGitHub {
     owner = "sudosubin";
     repo = "agent-firefox";
     tag = "v${finalAttrs.version}";
-    hash = "sha256-5DZj4FkFn/4lFD2N53K5qNNmEVkWOkkliQDf1rWKvFs=";
+    hash = "sha256-1x+s+JnuUZSaC7TOFr2W5IJlB4yG6SjFN27xEo0umE4=";
   };
 
-  cargoHash = "sha256-gZcVyLN+jDkPnL+D/bIV0DS4PmL/mYp6phu86BkHbB8=";
+  cargoHash = "sha256-HHtmLIFxE9XSVKcnzjqNbfMRnFM78V0vBfswWgHv4lY=";
 
   nativeBuildInputs = [
     jq

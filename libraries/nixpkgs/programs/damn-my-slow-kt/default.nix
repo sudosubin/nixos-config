@@ -10,17 +10,17 @@
 
 buildNpmPackage (finalAttrs: {
   pname = "damn-my-slow-kt";
-  version = "0.5.28";
+  version = "0.5.33";
 
   src = fetchFromGitHub {
     owner = "kargnas";
     repo = "damn-my-slow-kt";
     tag = "v${finalAttrs.version}";
-    hash = "sha256-QbllNjssB6INlTYlYB7ZtXBs6aKxkhsGPehNCsNZYVI=";
+    hash = "sha256-6vE95fE6GYewLXVUwLXV8XILHHxhqf/QhR+uqNncmF4=";
   };
 
   nodejs = nodejs_24;
-  npmDepsHash = "sha256-kwnZex8Jy8xx0Rk0wx9R7GpZDjjYFvMfTWoaBNYIekg=";
+  npmDepsHash = "sha256-UZrO+afbpu+JjzdgWuZQjtf01GmdKjh2Wfm1cK/wtGI=";
 
   nativeBuildInputs = [ makeWrapper ];
 

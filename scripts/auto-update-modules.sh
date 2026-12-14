@@ -18,12 +18,16 @@ let
   overlay = final: prev:
     let
       localPackages = {
-        $(for dir in "$PACKAGES_DIR"/*/default.nix "$PACKAGES_DIR"/pi-extensions/*/default.nix "$PACKAGES_DIR"/firefox-addons/*/default.nix; do
+        $(for dir in "$PACKAGES_DIR"/*/default.nix "$PACKAGES_DIR"/pi-extensions/*/default.nix "$PACKAGES_DIR"/firefox-addons/*/default.nix "$PACKAGES_DIR"/python/sqlit-provider-*/default.nix; do
           [ -f "$dir" ] || continue
           pkg="${dir#"$PACKAGES_DIR"/}"
           pkg="${pkg%/default.nix}"
           attr="${pkg//\//-}"
-          echo "$attr = final.callPackage $PACKAGES_DIR/$pkg { };"
+          scope=final
+          if [[ "$pkg" == python/* ]]; then
+            scope=final.python3Packages
+          fi
+          echo "$attr = $scope.callPackage $PACKAGES_DIR/$pkg { };"
         done)
       };
     in
