@@ -1,8 +1,15 @@
 { config, ... }:
 
 {
-  home.sessionVariables = {
-    CARGO_HOME = "${config.xdg.dataHome}/cargo";
-    RUSTUP_HOME = "${config.xdg.dataHome}/rustup";
+  home.sessionVariables.RUSTUP_HOME = "${config.xdg.dataHome}/rustup";
+
+  programs.cargo = {
+    enable = true;
+    package = null;
+    cargoHome = "${config.xdg.dataHome}/cargo";
+    settings.profile.dev = {
+      debug = "line-tables-only";
+      package."*".debug = false;
+    };
   };
 }
