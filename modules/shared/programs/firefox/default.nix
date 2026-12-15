@@ -76,24 +76,24 @@
           color = "red";
           icon = "gift";
         };
-        "gdgkoreacampus@gmail.com" = {
-          id = 7;
-          color = "red";
-          icon = "tree";
-        };
-        "dev@yapp.co.kr" = {
-          id = 8;
-          color = "pink";
-          icon = "tree";
-        };
-        "support@yapp.co.kr" = {
-          id = 9;
-          color = "pink";
-          icon = "pet";
-        };
         "mashup.node@gmail.com" = {
+          id = 7;
+          color = "purple";
+          icon = "tree";
+        };
+        "recruit.mashup@gmail.com" = {
+          id = 8;
+          color = "purple";
+          icon = "tree";
+        };
+        "sudosubin@naver.com" = {
+          id = 9;
+          color = "green";
+          icon = "cart";
+        };
+        "team.mino16@gmail.com" = {
           id = 10;
-          color = "orange";
+          color = "purple";
           icon = "tree";
         };
       };
