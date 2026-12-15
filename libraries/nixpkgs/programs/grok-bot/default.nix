@@ -15,7 +15,7 @@ mkDerivation (
   finalAttrs:
   {
     pname = "grok-bot";
-    version = "1.11.2";
+    version = "1.11.3";
 
     src = finalAttrs.passthru.sources.${stdenvNoCC.hostPlatform.system};
 
@@ -23,15 +23,15 @@ mkDerivation (
       sources = {
         aarch64-darwin = fetchurl {
           url = "https://downloads.cursor.com/sand/stable/darwin-arm64/${finalAttrs.version}/Grok_Bot_${finalAttrs.version}.dmg";
-          hash = "sha256-DJPNOrG/Rch715NPsF9eR5Q1TZVZKzIaMmZyXnjuloM=";
+          hash = "sha256-3jnr8IAClhxZr7vsWiy2A+KABNjByx73X/sMjRnsauE=";
         };
         aarch64-linux = fetchurl {
-          url = "https://downloads.cursor.com/grokbot/stable/fbd6f860e21a4bbff413c1768682f7b80d35cee2/linux/arm64/Grok_Bot_1.11.2.AppImage";
-          hash = "sha256-zzgx67pldQbC8c/HVbCSt0hrX7FRnPRMbFBrzLf3MK0=";
+          url = "https://downloads.cursor.com/grokbot/stable/54b433c79d03a12404eb11ca3cb74992591d2e8a/linux/arm64/Grok_Bot_1.11.3.AppImage";
+          hash = "sha256-RnqzPvKQkbqfBnl0oj4XEV/UvWPnMZV4TTpC5rgWUw0=";
         };
         x86_64-linux = fetchurl {
-          url = "https://downloads.cursor.com/grokbot/stable/fbd6f860e21a4bbff413c1768682f7b80d35cee2/linux/x64/Grok_Bot_1.11.2.AppImage";
-          hash = "sha256-mfpztEKzt8fyZ/c3oZdzkjkRUBcC7vex10jP/68lDV8=";
+          url = "https://downloads.cursor.com/grokbot/stable/54b433c79d03a12404eb11ca3cb74992591d2e8a/linux/x64/Grok_Bot_1.11.3.AppImage";
+          hash = "sha256-9l8F+hpzUdVoQsNQ7ZbTnaP7cKh2/I3v+brFXjbmr8I=";
         };
       };
       updateScript = ./update.sh;

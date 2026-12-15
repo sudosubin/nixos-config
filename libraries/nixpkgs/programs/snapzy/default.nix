@@ -9,13 +9,13 @@
 
 buildSwiftPackage (finalAttrs: {
   pname = "snapzy";
-  version = "2.3.2";
+  version = "2.3.3";
 
   src = fetchFromGitHub {
     owner = "duongductrong";
     repo = "Snapzy";
     tag = "v${finalAttrs.version}";
-    hash = "sha256-Wf8e7iiIDHCjbh2ThDiOUwPrcpzno6j0qbJhKNi6bRI=";
+    hash = "sha256-HSUMzLS1hKUEcMjXqpYpKkegpxN5FurVmubcphq//h8=";
   };
 
   swiftpmManifest = ./Package.swift;

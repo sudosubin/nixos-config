@@ -14,20 +14,23 @@
 
 rustPlatform.buildRustPackage (finalAttrs: {
   pname = "linear-cli";
-  version = "4.1.0";
+  version = "4.2.2";
 
   src = fetchFromGitHub {
     owner = "schpet";
     repo = "linear-cli";
     tag = "v${finalAttrs.version}";
-    hash = "sha256-ChpYFqk0D1T7qtpG3IdV8o7nVY4Ukr1IQWhk+3jGaSU=";
+    hash = "sha256-At4kUd83MlgIdnR6Q+c3mZxRI4BSLCW07vmYl1tkynI=";
   };
 
-  cargoHash = "sha256-kbnh63fuWOhbHfAK0DjvTStduNCz2txyl0qDmQSm+Yg=";
+  cargoHash = "sha256-lyzQp2jFGKEClHdzzRhY/CcThvwbewGCKoIG8rfoMJw=";
 
   nativeBuildInputs = [ installShellFiles ];
 
   nativeCheckInputs = [ gitMinimal ];
+
+  # The OAuth integration tests can contend for their fixed callback port on macOS.
+  dontUseCargoParallelTests = stdenv.hostPlatform.isDarwin;
 
   # The upstream test helpers use system paths that are absent in the Nix sandbox.
   postPatch = lib.optionalString stdenv.hostPlatform.isLinux ''
