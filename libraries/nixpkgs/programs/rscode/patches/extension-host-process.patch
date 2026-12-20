@@ -1,0 +1,10 @@
+--- a/native/crates/exthost/src/lib.rs
++++ b/native/crates/exthost/src/lib.rs
+@@ -669,2 +669,7 @@
+         let mut command = background_command(options.runtime.executable());
++        // The host runs on Bun or Node, but extensions need the editor's executable and PID.
++        if let Ok(exe) = std::env::current_exe() {
++            command.env("VSCODE_EXEC_PATH", exe);
++        }
++        command.env("VSCODE_PID", std::process::id().to_string());
+         command

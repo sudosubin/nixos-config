@@ -1,0 +1,38 @@
+--- a/native/crates/app/src/workbench.rs
++++ b/native/crates/app/src/workbench.rs
+@@ -795,2 +795,3 @@
+             .text_size(px(13.))
++            .when_some(self.workbench_font(window), |root, font| root.font(font))
+             .capture_key_up(cx.listener(|workbench, event: &gpui::KeyUpEvent, _, cx| workbench.key_up(event, cx)))
+@@ -849,2 +850,12 @@
+ impl Workbench {
++    fn workbench_font(&self, window: &Window) -> Option<gpui::Font> {
++        let value = self.setting("workbench.experimental.fontFamily");
++        let list = value.as_str()?.trim();
++        if list.is_empty() {
++            return None;
++        }
++        let (family, fallbacks) = editor_view::font_info::resolve_family_with_fallbacks(list, window);
++        Some(gpui::Font { fallbacks, ..gpui::font(family) })
++    }
++
+     pub fn new(theme: Theme, app_root: PathBuf, workspace: Option<Workspace>, languages: Languages, settings: Arc<Mutex<Settings>>, host: HostSync, cx: &mut Context<Self>) -> Self {
+--- a/native/crates/app/src/workbench/auxiliary_windows.rs
++++ b/native/crates/app/src/workbench/auxiliary_windows.rs
+@@ -482,2 +482,3 @@
+             .text_size(px(13.))
++            .when_some(self.workbench_font(window), |root, font| root.font(font))
+             .capture_any_mouse_down(cx.listener(|workbench, _, _, _| workbench.cancel_keybinding_repeat()))
+--- a/native/crates/config/core-settings.json
++++ b/native/crates/config/core-settings.json
+@@ -10431 +10431,9 @@
+-	"workbench.iconTheme": {
++	"workbench.experimental.fontFamily": {
++		"type": "string",
++		"default": "",
++		"description": "Font family list for workbench labels. Leave empty to use the system font.",
++		"section": { "id": "workbench", "order": 7.1 },
++		"scope": 4,
++		"restricted": false
++	},
++	"workbench.iconTheme": {

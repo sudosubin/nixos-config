@@ -1,0 +1,38 @@
+--- a/native/crates/app/src/file_icons.rs
++++ b/native/crates/app/src/file_icons.rs
+@@ -52,2 +52,3 @@
+     uses_current_color: bool,
++    pub hides_explorer_arrows: bool,
+ }
+@@ -124,2 +125,3 @@
+             uses_current_color: document["usesCurrentColor"] == true,
++            hides_explorer_arrows: document["hidesExplorerArrows"] == true,
+         })
+@@ -472,3 +474,3 @@
+             .collect();
+-        let theme = FileIconTheme { id: String::new(), base, light: Associations::default(), high_contrast: Associations::default(), definitions, font_scale: 1.5, uses_current_color: false };
++        let theme = FileIconTheme { id: String::new(), base, light: Associations::default(), high_contrast: Associations::default(), definitions, font_scale: 1.5, uses_current_color: false, hides_explorer_arrows: false };
+         assert_eq!(theme.definition_id("/w/package.json", "json", ThemeKind::Dark), Some("_json"));
+--- a/native/crates/app/src/workbench.rs
++++ b/native/crates/app/src/workbench.rs
+@@ -2092,2 +2092,3 @@
+         let has_folder_icons = self.file_icons.as_ref().is_some_and(FileIconTheme::has_folder_icons);
++        let hide_arrows = self.file_icons.as_ref().is_some_and(|theme| theme.hides_explorer_arrows);
+         let active: Vec<usize> = tree_rows.iter().enumerate().filter(|(_, row)| tree.focused.as_ref() == Some(&row.path) || tree.selected.contains(&row.path)).map(|(index, _)| index).collect();
+@@ -2108,3 +2109,3 @@
+         let mut render_row = |(index, row): (usize, crate::explorer::Row), sticky: bool| {
+-            let row_guides = guides.row(index, 0.);
++            let row_guides = guides.row(index, if hide_arrows { -4. } else { 0. });
+             let twistie = match (row.is_dir || row.has_nests, row.expanded) {
+@@ -2162,2 +2163,4 @@
+             let has_nests = row.has_nests;
++            // Nested files need their own toggle because clicking the row opens the file.
++            let show_twistie = has_nests || (!hide_arrows && (is_dir || has_folder_icons || file_icon.is_none()));
+             let (twistie_path, row_expanded) = (path.clone(), row.expanded);
+@@ -2196,4 +2199,4 @@
+                 .when(!is_focused && !is_selected && !sticky, |row| row.hover(|row| row.bg(self.color("list.hoverBackground"))))
+-                .map(|row| match (file_icon, twistie.is_some() || has_folder_icons) {
+-                    (Some(icon), false) => row.pl(px(8. + indent)).child(icon.self_start()).child(div().self_start().flex_1().ml(px(6.)).line_height(px(label_line)).child(name)),
++                .map(|row| match (file_icon, show_twistie) {
++                    (icon, false) => row.pl(px(8. + indent)).children(icon.map(|icon| icon.self_start())).child(div().self_start().flex_1().ml(px(6.)).line_height(px(label_line)).child(name)),
+                     // monaco-tl-twistie: 3px row inset, 8px base indent plus 8px per level, a 16px icon, 6px before the label.

@@ -151,6 +151,7 @@
       pravka = final.callPackage ./programs/pravka { };
       pyproject-fmt = final.callPackage ./programs/pyproject-fmt { };
       querypie-cli = final.callPackage ./programs/querypie-cli { };
+      rscode = final.callPackage ./programs/rscode { };
       s-core-dream = final.callPackage ./programs/fonts/s-core-dream { };
       sentry = final.callPackage ./programs/sentry { };
       snapzy = final.callPackage ./programs/snapzy { };

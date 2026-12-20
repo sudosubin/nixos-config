@@ -1,0 +1,31 @@
+--- a/native/crates/app/src/nls.rs
++++ b/native/crates/app/src/nls.rs
+@@ -218,2 +218,18 @@
++/// VS Code's locale fields, including the legacy keys consumed by vscode-nls.
++pub fn extension_host_config() -> String {
++    let nls = exthost::language_packs::nls();
++    let mut languages = serde_json::Map::new();
++    if nls.language != "en" {
++        languages.insert("*".into(), Value::String(nls.language.clone()));
++    }
++    serde_json::json!({
++        "userLocale": nls.user_locale,
++        "osLocale": process_zh_locale(&os_locale().to_lowercase()),
++        "resolvedLanguage": nls.language,
++        "locale": nls.user_locale,
++        "availableLanguages": languages,
++    }).to_string()
++}
++
+ #[cfg(target_os = "macos")]
+ fn os_locale() -> String {
+--- a/native/crates/app/src/extension_host_start.rs
++++ b/native/crates/app/src/extension_host_start.rs
+@@ -224,3 +224,6 @@
+             };
+-            ExtensionHost::start(HostOptions { runtime, entry: &entry, extra_env: host_debug.env.into_iter().chain(files::unc::utility_process_env()).collect(), extra_args, inbox }, &init)?
++            let mut extra_env = vec![("VSCODE_NLS_CONFIG".into(), crate::nls::extension_host_config())];
++            extra_env.extend(host_debug.env);
++            extra_env.extend(files::unc::utility_process_env());
++            ExtensionHost::start(HostOptions { runtime, entry: &entry, extra_env, extra_args, inbox }, &init)?
+         }

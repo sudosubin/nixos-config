@@ -143,6 +143,7 @@
 
   // language (nix)
   "nix.enableLanguageServer": true,
+  "nix.serverPath": ["nixd", "--log=error"],
   "nix.serverSettings": {
     "nixd": {
       "formatting": {
@@ -176,6 +177,8 @@
     "editor.formatOnSave": true
   },
   "java.import.generatesMetadataFilesAtProjectRoot": false,
+  // Inline messages can overlap source text (rokartur/rscode#890).
+  "errorLens.messageEnabled": false,
   "errorLens.margin": "6ch",
   "errorLens.gutterIconsEnabled": true,
   "errorLens.gutterIconSize": "65%",

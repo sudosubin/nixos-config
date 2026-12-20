@@ -1,13 +1,14 @@
-{ pkgs, ... }:
+{ config, pkgs, ... }:
 
+let
+  extensions = pkgs.forVSCodeVersion config.programs.rscode.package.vscodeVersion;
+in
 {
-  programs.vscodium = rec {
+  programs.rscode = {
     enable = true;
-    package = pkgs.vscodium;
-    argvSettings.enable-crash-reporter = false;
     profiles.default = {
       extensions =
-        (with (pkgs.forVSCodeVersion package.vscodeVersion).open-vsx; [
+        (with extensions.open-vsx; [
           adguard.adblock
           anthropic.claude-code
           arcanis.vscode-zipfs
@@ -29,7 +30,6 @@
           hashicorp.terraform
           jnoortheen.nix-ide
           ms-pyright.pyright
-          ms-python.debugpy
           ms-python.python
           oxc.oxc-vscode
           pkief.material-product-icons
@@ -45,15 +45,10 @@
           yoavbls.pretty-ts-errors
           yzhang.markdown-all-in-one
         ])
-        ++ (with (pkgs.forVSCodeVersion package.vscodeVersion).open-vsx-release; [
-          eamodio.gitlens
-        ])
-        ++ (with (pkgs.forVSCodeVersion package.vscodeVersion).vscode-marketplace; [
-          bierner.markdown-preview-github-styles
-        ])
-        # open-vsx rust-analyzer requires a newer VS Code engine than VSCodium ships
-        ++ [ pkgs.vscode-extensions.rust-lang.rust-analyzer ]
         ++ [
+          extensions.open-vsx-release.eamodio.gitlens
+          extensions.vscode-marketplace.bierner.markdown-preview-github-styles
+          pkgs.vscode-extensions.rust-lang.rust-analyzer
           (pkgs.open-vsx.pkief.material-icon-theme.override {
             settings = {
               hidesExplorerArrows = true;
@@ -65,7 +60,5 @@
     };
   };
 
-  home.shellAliases = {
-    code = "codium";
-  };
+  home.shellAliases.code = "rscode";
 }
