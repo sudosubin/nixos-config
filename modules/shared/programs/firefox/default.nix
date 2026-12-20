@@ -5,6 +5,8 @@
 }:
 
 {
+  imports = [ ./theme.nix ];
+
   programs.firefox = {
     enable = true;
     nativeMessagingHosts = [ pkgs.agent-firefox ];
@@ -185,23 +187,11 @@
           "dirtyAreaCache" = [ ];
           "currentVersion" = 22;
         };
-        "browser.uidensity" = 0;
         "extensions.autoDisableScopes" = 0;
         "extensions.update.autoUpdateDefault" = false;
         "extensions.update.enabled" = false;
-        "gnomeTheme.activeTabContrast" = true;
-        "gnomeTheme.normalWidthTabs" = true;
         "layout.spellcheckDefault" = 0;
-        "svg.context-properties.content.enabled" = true;
-        "widget.gtk.rounded-bottom-corners.enabled" = true;
       };
-      userChrome = ''
-        @import "${pkgs.firefox-gnome-theme}/share/firefox-gnome-theme/userChrome.css";
-        ${builtins.readFile ./files/userChrome.css}
-      '';
-      userContent = ''
-        @import "${pkgs.firefox-gnome-theme}/share/firefox-gnome-theme/userContent.css";
-      '';
     };
   };
 }
