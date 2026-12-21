@@ -2,15 +2,17 @@
 #!nix-shell -i bash -p curl jq coreutils common-updater-scripts
 set -eu -o pipefail
 
+page=$(curl -fsSL https://speed.kt.com/)
+# The system options may be bundled into the main entry script.
 systemOptionPath=$(
-  curl -fsSL https://speed.kt.com/ \
-    | grep -m1 -oE '/assets/systemOption-[^" ]+\.js'
+  grep -m1 -oE '/assets/systemOption-[^" ]+\.js' <<< "$page" \
+    || grep -m1 -oE '/assets/index-[^" ]+\.js' <<< "$page"
 )
+systemOptions=$(curl -fsSL "https://speed.kt.com$systemOptionPath")
 latestVersion=$(
-  curl -fsSL "https://speed.kt.com$systemOptionPath" \
-    | grep -m1 -oE 'macVersion:`[0-9][0-9.]*`' \
-    | grep -oE '[0-9][0-9.]*' \
-    | head -n1
+  grep -m1 -oE 'macVersion:`[0-9][0-9.]*`' <<< "$systemOptions" \
+    | cut -d '`' -f2 \
+    | sed -n '1p'
 )
 currentVersion=$(nix eval --raw -f . kt-speed-client.version)
 

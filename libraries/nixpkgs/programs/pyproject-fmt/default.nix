@@ -12,14 +12,14 @@ let
 in
 python3Packages.buildPythonPackage rec {
   pname = "pyproject-fmt";
-  version = "2.31.5";
+  version = "2.31.6";
   pyproject = true;
 
   src = fetchFromGitHub {
     owner = "tox-dev";
     repo = "toml-fmt";
     rev = "${pname}/${version}";
-    sha256 = "sha256-ZyBxv+kZ4NejxDYPr36ACgsNepy3xLJJTmF2577uGnE=";
+    sha256 = "sha256-CD3dheBT7NSTBwO2NixrXNO/tzh1rn4JOew4brTcjBE=";
   };
 
   sourceRoot = "${src.name}/pyproject-fmt";
@@ -42,7 +42,7 @@ python3Packages.buildPythonPackage rec {
       version
       src
       ;
-    hash = "sha256-J5OhKMJGbzXx4vl+owrcGZpDP/rX2/aI0O6lfYGhT8U=";
+    hash = "sha256-AJZAzhq72z3covxCxF/3In1IIFiUhQg1iNNYJDrZiwY=";
   };
 
   env = {
@@ -52,6 +52,7 @@ python3Packages.buildPythonPackage rec {
   pythonImportsCheck = [ "pyproject_fmt.__main__" ];
 
   nativeBuildInputs = [
+    python3Packages.python-sbom-backend
     rustPlatform.cargoSetupHook
     # The hook otherwise propagates nixpkgs' default Rust.
     (rustPlatform.maturinBuildHook.overrideAttrs {

@@ -189,8 +189,4 @@
       "onepassword-password-manager"
     ]
   );
-
-  nixpkgs.config.permittedInsecurePackages = [
-    "figma-linux-0.10.0"
-  ];
 }

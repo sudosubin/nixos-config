@@ -11,8 +11,6 @@
   python3,
   jq,
   unzip,
-  open-vsx,
-  vscode-extensions,
   ripgrep,
   krb5,
   autoPatchelfHook,
@@ -26,10 +24,10 @@ let
   inherit (stdenv.hostPlatform) isLinux node;
   target = "${node.platform}-${node.arch}";
   tsrsTarget = target + lib.optionalString isLinux "-gnu";
-  tsrsName = "${tsrsTarget}-7.1.0-rc.5.tgz";
+  tsrsName = "${tsrsTarget}-7.1.0.tgz";
   tsrsHashes = {
-    darwin-arm64 = "sha512-aQ3DaVQvjWqUvCOdnGQyn5bQyu5PqWWHp5jQUEpyy6u1CtZE5omlc9a9V+1HKTdA6B/mAyAKsMMFAT3LOvdWOA==";
-    linux-x64-gnu = "sha512-3CCnVIg9t/1cZen3dHOrFQ1XI643Rs2e63I54o1Eiw3lfiuSKlovCr5UhdZTBJoXNnCABIX7iJePr2LOqYx2nA==";
+    darwin-arm64 = "sha512-n+Wyajwi6dKXjlyUS7Qh3LVUbJTgUEi1y6C+/s0hMt+zzq/E5F0gtqC8WhUHbxhJeYFR7XFD3TzZVO/hC6n3Qg==";
+    linux-x64-gnu = "sha512-V7kG7ZCcySzxBL5pGMbUhJjCkKvWqWLsnLijMHaaXMxTRl233RS2uezDWQEQPfn+fBtPSXDMCDmifLVh9G0Tvg==";
   };
   tsrs = fetchurl {
     url = "https://registry.npmjs.org/@tsrs/${tsrsTarget}/-/${tsrsName}";
@@ -42,10 +40,28 @@ let
       url = "https://open-vsx.org/api/ms-vscode/js-debug/${vscodeVersion}/file/ms-vscode.js-debug-${vscodeVersion}.vsix";
       hash = "sha256-0hkuHcBHUzCzBvY34oYYmYH1SrSYZV50ak2BqjdYpKE=";
     })
-    open-vsx.ms-vscode.js-debug-companion.src
-    open-vsx.ms-vscode.vscode-js-profile-table.src
-    open-vsx.christian-kohler.path-intellisense.src
-    vscode-extensions.tombi-toml.tombi.src
+    (fetchurl {
+      url = "https://open-vsx.org/api/ms-vscode/js-debug-companion/1.1.3/file/ms-vscode.js-debug-companion-1.1.3.vsix";
+      hash = "sha256-c4CokHh0UvFLLbeDXfqU3lOMrzWOvCY/nUbdaKxS3pM=";
+    })
+    (fetchurl {
+      url = "https://open-vsx.org/api/ms-vscode/vscode-js-profile-table/1.0.11/file/ms-vscode.vscode-js-profile-table-1.0.11.vsix";
+      hash = "sha256-qWKh5qO690yTVLf0f6lubW8EI6Y7/1XX+Xa2E0p0iuk=";
+    })
+    (fetchurl {
+      url = "https://open-vsx.org/api/christian-kohler/path-intellisense/2.8.0/file/christian-kohler.path-intellisense-2.8.0.vsix";
+      hash = "sha256-qFbkQ29Nm0sD1YHsEPgm/nnutss09eudWwE/2BeuuUA=";
+    })
+    (fetchurl {
+      name = "tombi-1.11.4-${target}.vsix";
+      url = "https://open-vsx.org/api/tombi-toml/tombi/${target}/1.11.4/file/tombi-toml.tombi-1.11.4@${target}.vsix";
+      hash =
+        {
+          darwin-arm64 = "sha256-WSqq71dddh7VggTPUCkJF1z5GfzUvLCN4fNTYtGNDE4=";
+          linux-x64 = "sha256-Og7X6sGSdK4yofZScKVaSu5ZOMxLjiyteZRTaLrNQyQ=";
+        }
+        .${target};
+    })
   ];
 
   pnpmArgs = {
@@ -96,7 +112,7 @@ stdenv.mkDerivation {
     substituteInPlace port/tools/build/build-exthost --replace-fail "'-cR'" "'-R'"
     substituteInPlace port/tools/package/app-files.ts \
       --replace-fail '(await Bun.$`git rev-parse HEAD`.cwd(root).text()).trim()' '"${src.rev}"' \
-      --replace-fail 'new Date()' 'new Date("2026-12-18T01:42:17Z")' \
+      --replace-fail 'new Date()' 'new Date(process.env.SOURCE_DATE_EPOCH * 1000)' \
       --replace-fail "notices += await crateNotices('treesitter');" ""
   '';
 

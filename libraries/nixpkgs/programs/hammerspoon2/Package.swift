@@ -27,7 +27,7 @@ let package = Package(
     .target(
       name: "HSScreenObjC",
       path: "Hammerspoon 2/Modules/hs.screen",
-      sources: ["HSScreenPrivate.m", "HSSpacesPrivate.m"],
+      sources: ["HSScreenPrivate.m"],
       publicHeadersPath: "."
     ),
     .target(
@@ -36,11 +36,23 @@ let package = Package(
       sources: ["HSWindowPrivate.m"],
       publicHeadersPath: "."
     ),
+    .target(
+      name: "HALPropertyListenerObjC",
+      path: "Hammerspoon 2/Engine",
+      sources: ["HALPropertyListener.m"],
+      publicHeadersPath: ".",
+      cSettings: [.unsafeFlags(["-fobjc-arc"])],
+      linkerSettings: [
+        .linkedFramework("CoreAudio"),
+        .linkedFramework("CoreMediaIO"),
+      ]
+    ),
     .executableTarget(
       name: "Hammerspoon 2",
       dependencies: [
         "HSScreenObjC",
         "HSWindowObjC",
+        "HALPropertyListenerObjC",
         .product(name: "Sparkle", package: "Sparkle"),
         .product(name: "AXSwift", package: "AXSwift"),
         .product(name: "JavaScriptCoreExtras", package: "javascript-core-extras"),
@@ -51,11 +63,11 @@ let package = Package(
         "AppIcon.icon",
         "Assets.xcassets",
         "Bridging-Header.h",
+        "Engine/HALPropertyListener.h",
+        "Engine/HALPropertyListener.m",
         "Modules/hs.midi_/README_FOLDER_NAME.md",
         "Modules/hs.screen/HSScreenPrivate.h",
         "Modules/hs.screen/HSScreenPrivate.m",
-        "Modules/hs.screen/HSSpacesPrivate.h",
-        "Modules/hs.screen/HSSpacesPrivate.m",
         "Modules/hs.window/HSWindowPrivate.h",
         "Modules/hs.window/HSWindowPrivate.m",
       ],

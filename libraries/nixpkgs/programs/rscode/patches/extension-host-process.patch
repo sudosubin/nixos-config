@@ -16,12 +16,12 @@
 +++ b/native/crates/exthost/src/lib.rs
 @@ -668,4 +668,7 @@
 
-         let mut command = background_command(options.runtime.executable());
+         let mut command = background_command(runtime.executable());
 +        if let Ok(exe) = std::env::current_exe() {
 +            command.env("VSCODE_EXEC_PATH", exe);
 +        }
          command
-             .args(options.runtime.runtime_args())
+             .args(runtime.runtime_args())
 @@ -673,4 +676,5 @@
              .arg(options.entry)
              .arg("--skipWorkspaceStorageLock")

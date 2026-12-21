@@ -1,18 +1,18 @@
 --- a/native/crates/app/src/workbench.rs
 +++ b/native/crates/app/src/workbench.rs
-@@ -353,4 +353,5 @@
+@@ -363,4 +363,5 @@ pub struct Workbench {
      pub folder: Option<FileTree>,
      pub languages: Languages,
 +    workbench_font: std::cell::OnceCell<Option<gpui::Font>>,
      /// `None` draws files without icons, as `workbench.iconTheme: null` does.
      pub file_icons: Option<FileIconTheme>,
-@@ -689,4 +690,5 @@
+@@ -700,4 +701,5 @@ pub struct Workbench {
  impl Render for Workbench {
      fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
 +        self.apply_workbench_font(window);
          // Cursors move and editors switch on many paths; every one of them renders.
          self.root_ping.read(cx);
-@@ -857,4 +859,5 @@
+@@ -870,4 +872,5 @@ impl Workbench {
              folder: workspace.map(|workspace| FileTree::new(workspace, settings.clone())),
              languages,
 +            workbench_font: Default::default(),
@@ -20,7 +20,7 @@
              product_icons: None,
 --- a/native/crates/app/src/workbench/auxiliary_windows.rs
 +++ b/native/crates/app/src/workbench/auxiliary_windows.rs
-@@ -454,4 +454,5 @@
+@@ -460,4 +460,5 @@ impl Workbench {
      fn auxiliary_window_contents(&mut self, part: u32, window: &mut Window, cx: &mut Context<Self>) -> AnyElement {
          let Some(state) = self.auxiliary_windows.windows.iter().find(|state| state.part == part) else { return div().into_any_element() };
 +        self.apply_workbench_font(window);
@@ -28,7 +28,7 @@
          let Some(group) = self.part_active_group(part) else { return div().into_any_element() };
 --- a/native/crates/app/src/workbench/auxiliary_windows/tests.rs
 +++ b/native/crates/app/src/workbench/auxiliary_windows/tests.rs
-@@ -63,4 +63,21 @@
+@@ -63,4 +63,21 @@ fn editor_window(workbench: &gpui::Entity<Workbench>, cx: &mut VisualTestContext
  }
 
 +#[cfg(target_os = "macos")]
@@ -52,7 +52,7 @@
  fn move_editor_into_new_window_opens_a_part_with_the_editor(cx: &mut TestAppContext) {
 --- a/native/crates/app/src/workbench/configuration.rs
 +++ b/native/crates/app/src/workbench/configuration.rs
-@@ -234,4 +234,7 @@
+@@ -234,4 +234,7 @@ impl Workbench {
              self.named_layouts_enablement_changed(cx);
          }
 +        if affects(change, "workbench.fontFamily") {
@@ -62,7 +62,7 @@
              self.restore_file_icon_theme();
 --- a/native/crates/app/src/workbench/editor_view/font_info.rs
 +++ b/native/crates/app/src/workbench/editor_view/font_info.rs
-@@ -43,4 +43,15 @@
+@@ -28,4 +28,15 @@ pub(in crate::workbench) struct EditorFont {
 
  impl Workbench {
 +    pub(in crate::workbench) fn apply_workbench_font(&self, window: &mut Window) {
@@ -76,9 +76,9 @@
 +        window.set_default_font(font.clone().unwrap_or_default());
 +    }
 +
-     pub(in crate::workbench) fn editor_text_style(&self, editor: &OpenEditor, window: &Window) -> EditorTextStyle {
-         let document = editor.document();
-@@ -213,13 +224,7 @@
+     /// fontInfoFromSettings.ts `createBareFontInfoFromValidatedSettings` of `editor`'s options, with the editor zoom.
+     pub(in crate::workbench) fn editor_font(&self, editor: &OpenEditor, window: &Window) -> EditorFont {
+@@ -139,13 +150,7 @@ pub(crate) fn warm_linux_monospace(cx: &mut gpui::App) {
          cx.update(|cx| {
              if LINUX_FONTS.set(fonts).is_ok() {
 -                let mut editors = RESOLVED.lock().unwrap();
@@ -95,8 +95,8 @@
 +                cx.refresh_windows();
              }
          });
-@@ -262,6 +267,22 @@
- /// first installed face, once, at its first position.
+@@ -188,6 +193,22 @@ fn monospace_families() -> &'static [&'static str] {
+ /// first installed face, once, at its first position. Editors stop after the first hit.
  fn installed_families<'a>(list: &'a str, monospace: &'a [&'a str], installed: impl Fn(&str) -> Option<String> + 'a) -> impl Iterator<Item = String> + 'a {
 +    family_list(list.split(',').chain(["monospace"]), monospace, installed)
 +}
@@ -121,7 +121,7 @@
          if name.eq_ignore_ascii_case("monospace") {
 --- a/native/crates/app/src/workbench/editor_view/font_info/tests.rs
 +++ b/native/crates/app/src/workbench/editor_view/font_info/tests.rs
-@@ -25,4 +25,13 @@
+@@ -22,4 +22,13 @@ fn a_font_family_list_is_split_like_css() {
  }
 
 +#[test]
@@ -159,7 +159,7 @@
 +use crate::{Font, TextAlign, TextStyle, TextStyleRefinement, Window};
  use refineable::Refineable;
  use std::{cell::RefCell, rc::Rc};
-@@ -107,4 +107,23 @@
+@@ -107,4 +107,23 @@ impl TextStyleStack {
  }
 
 +impl Window {

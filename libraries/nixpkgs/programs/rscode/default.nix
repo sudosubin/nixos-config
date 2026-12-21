@@ -18,12 +18,12 @@
 let
   inherit (stdenvNoCC.hostPlatform) isDarwin isLinux node;
   vscodeVersion = "1.151.0";
-  version = "${vscodeVersion}.4";
+  version = "${vscodeVersion}.5";
   src = fetchFromGitHub {
     owner = "rokartur";
     repo = "rscode";
-    rev = "6d6457b7c928199d3fdfd314746831e583402d10";
-    hash = "sha256-+lAqr89ZjUWxCxIvNaOFAYx50anBKBfP6zVLCyEIuD4=";
+    rev = "fe776d60824291f2256f6fed7476b6682165ed00";
+    hash = "sha256-i9qQsPZWg1bEHDz/QDPXWEbPnbqrvfLi4RY6O2j7fZM=";
   };
   vscode = fetchFromGitHub {
     owner = "microsoft";

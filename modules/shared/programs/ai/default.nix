@@ -7,17 +7,15 @@
 
 {
   home.packages = with pkgs; [
-    (ccusage.overrideAttrs (oldAttrs: {
-      nativeBuildInputs = (oldAttrs.nativeBuildInputs or [ ]) ++ [ makeWrapper ];
-      postInstall = (oldAttrs.postInstall or "") + ''
-        wrapProgram $out/bin/ccusage \
-          --set PI_AGENT_DIR "${config.xdg.configHome}/pi/agent/sessions"
-      '';
-    }))
+    ccusage
     agent-firefox
     deepwiki-cli
     grep-app-cli
   ];
+
+  home.file."${config.programs.claude-code.configDir}/ccusage.json".text = builtins.toJSON {
+    pi.defaults.piPath = "${config.programs.pi-coding-agent.configDir}/sessions";
+  };
 
   programs.agent-browser = {
     enable = true;

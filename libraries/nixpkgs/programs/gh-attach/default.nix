@@ -8,16 +8,16 @@
 
 (buildGoModule.override { go = go_1_27; }) (finalAttrs: {
   pname = "gh-attach";
-  version = "0.5.1";
+  version = "0.5.2";
 
   src = fetchFromGitHub {
     owner = "sudosubin";
     repo = "gh-attach";
     rev = "v${finalAttrs.version}";
-    hash = "sha256-mXTFqv56y2pwITgVJKuCOuHDZK6F65UU18pN3iz62+I=";
+    hash = "sha256-E9Xzv6H4Kh5EEf4kPwEcYUjc2LUcJF+7VC5UNcGZl7Y=";
   };
 
-  vendorHash = "sha256-CPlH6NNmBFpoav7vmPbS7P3LbQXNXpQVIP2BIW3XajI=";
+  vendorHash = "sha256-ILtE20+vymW5Yl/+qDxja5mGvwIkdN/dlif1qgJjkDk=";
 
   subPackages = [ "cmd/gh-attach" ];
 

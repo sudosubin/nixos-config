@@ -12,13 +12,13 @@
 
 buildSwiftPackage (finalAttrs: {
   pname = "hammerspoon2";
-  version = "1.0.0-beta.9";
+  version = "2.0.0-rc.1";
 
   src = fetchFromGitHub {
     owner = "Hammerspoon";
     repo = "Hammerspoon2";
     tag = finalAttrs.version;
-    hash = "sha256-Dm84OFrWnphUJCxxhbmj7DGlWtRiNmXgwAZk5OndafI=";
+    hash = "sha256-C7RCN4A5jlB/tQrRbhQZUzMIXeVaoFtukchghDuG0lA=";
   };
 
   swiftpmManifest = ./Package.swift;
@@ -47,9 +47,9 @@ buildSwiftPackage (finalAttrs: {
 
     # @Entry expands through SwiftUIMacros, a plugin that ships only with Xcode
     substituteInPlace "Hammerspoon 2/Windows/ConsoleView.swift" \
-      --replace-fail "@Entry var focusConsoleSearch: (() -> Void)?" \
-        "struct FocusConsoleSearchKey: FocusedValueKey { typealias Value = () -> Void }
-        var focusConsoleSearch: (() -> Void)? { get { self[FocusConsoleSearchKey.self] } set { self[FocusConsoleSearchKey.self] = newValue } }"
+      --replace-fail "@Entry var focusConsoleSearch: ConsoleSearchFocusAction?" \
+        "struct FocusConsoleSearchKey: FocusedValueKey { typealias Value = ConsoleSearchFocusAction }
+        var focusConsoleSearch: ConsoleSearchFocusAction? { get { self[FocusConsoleSearchKey.self] } set { self[FocusConsoleSearchKey.self] = newValue } }"
 
     # Look up the macOS 27 setter at runtime when building with the macOS 26 SDK.
     substituteInPlace "Hammerspoon 2/Utilities/JSMenuBuilder.swift" \
@@ -60,7 +60,9 @@ buildSwiftPackage (finalAttrs: {
 
     # Sources Xcode compiles into more than one target
     cp HammerspoonOSAScriptHelper/HSOSAScriptShared.swift "Hammerspoon 2/"
+    cp "Hammerspoon 2/Utilities/APICompletionData.swift" hs2/
     cp "Hammerspoon 2/Utilities/LoggingLevels.swift" hs2/
+    cp "Hammerspoon 2/Windows/JSCompletion.swift" hs2/
     cp HammerspoonIPCBroker/HSIPCShared.swift "Hammerspoon 2/"
     cp HammerspoonIPCBroker/HSIPCShared.swift hs2/
 
@@ -71,10 +73,6 @@ buildSwiftPackage (finalAttrs: {
     # The sources build for macOS 26, so keep the app launchable there
     substituteInPlace "Hammerspoon 2.xcodeproj/project.pbxproj" \
       --replace-fail "MACOSX_DEPLOYMENT_TARGET = 27.0" "MACOSX_DEPLOYMENT_TARGET = 26.0"
-    # Release tags can be newer than the project version used for the app bundle.
-    sed -i -E 's/(MARKETING_VERSION = )[^;]+;/\1"${finalAttrs.version}";/' \
-      "Hammerspoon 2.xcodeproj/project.pbxproj"
-
     # swift-mqtt only needs NWConnection, so it builds with the app's macOS 26 floor
     substituteInPlace Packages/swift-mqtt/Package.swift \
       --replace-fail 'platforms: [.macOS("27.0")]' 'platforms: [.macOS(.v26)]'
@@ -138,7 +136,7 @@ buildSwiftPackage (finalAttrs: {
 
   passthru.updateScript = nix-update-script {
     extraArgs = [
-      # Follow the 1.0.0 pre-releases; nix-update ranks 1.0.0 below 1.0.0-rc, so drop this once it ships
+      # Follow pre-release tags until the stable release ships.
       "--version=unstable"
       "--custom-dep"
       "swiftpmVendor"
