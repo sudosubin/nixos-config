@@ -36,15 +36,21 @@ assert libghostty-vt.version == "1.0.2";
 rustPackages_1_100.rustPlatform.buildRustPackage {
   pname = "rscode-native";
   inherit src version;
+  # Shaped text geometry from rokartur/rscode#1265 changes GPUI dependencies.
+  cargoPatches = [ ./patches/gpui-text-geometry.patch ];
   patches = [
+    ./patches/editor-text-geometry.patch
     ./patches/explorer-arrows.patch
     ./patches/extension-host-nls.patch
     ./patches/extension-host-process.patch
+    # Editor navigation from rokartur/rscode#603 and #1363.
+    ./patches/next-previous-editor.patch
+    ./patches/status-bar-focus.patch
     ./patches/workbench-font.patch
   ];
   cargoRoot = "native";
   buildAndTestSubdir = "native";
-  cargoHash = "sha256-SmoqE5to+nUeE4YiPQw/8F4Mgz9MKxtVsCveAcVLmqk=";
+  cargoHash = "sha256-ngtms2+5CF2UbrC8feNYolzCoK3U5ncgZVUvuzPuCcI=";
   cargoBuildFlags = [
     "--locked"
     "-p"

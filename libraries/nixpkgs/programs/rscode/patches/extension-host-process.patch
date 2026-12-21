@@ -1,10 +1,30 @@
+--- a/native/crates/exthost/src/exit_tests.rs
++++ b/native/crates/exthost/src/exit_tests.rs
+@@ -131,4 +131,5 @@
+         let entry = dir.join("paused.cjs");
+         std::fs::write(&entry, r#"
++            require('fs').writeFileSync(process.env.MARKER + '.editor', process.env.VSCODE_PID ?? '');
+             const paused = () => require('fs').writeFileSync(process.env.MARKER, String(process.pid));
+             if (process.env.PHASE === 'connect') {
+@@ -172,4 +173,5 @@
+         assert!(start.join().unwrap().is_err(), "shutdown cancels the startup");
+         assert!(!alive(pid), "the session reaped its paused host");
++        assert_eq!(read(&dir, "pid.editor"), std::process::id().to_string());
+         std::fs::remove_dir_all(&dir).unwrap();
+         return;
 --- a/native/crates/exthost/src/lib.rs
 +++ b/native/crates/exthost/src/lib.rs
-@@ -669,2 +669,7 @@
+@@ -668,4 +668,7 @@
+
          let mut command = background_command(options.runtime.executable());
-+        // The host runs on Bun or Node, but extensions need the editor's executable and PID.
 +        if let Ok(exe) = std::env::current_exe() {
 +            command.env("VSCODE_EXEC_PATH", exe);
 +        }
-+        command.env("VSCODE_PID", std::process::id().to_string());
          command
+             .args(options.runtime.runtime_args())
+@@ -673,4 +676,5 @@
+             .arg(options.entry)
+             .arg("--skipWorkspaceStorageLock")
++            .env("VSCODE_PID", std::process::id().to_string())
+             .env("VSCODE_EXTHOST_IPC_HOOK", &socket_path)
+             .env("VSCODE_HANDLES_UNCAUGHT_ERRORS", "true")

@@ -1,0 +1,67 @@
+--- a/native/crates/app/src/workbench.rs
++++ b/native/crates/app/src/workbench.rs
+@@ -2400,5 +2400,5 @@
+             None => (self.color("statusBar.noFolderForeground"), self.color("statusBar.noFolderBackground")),
+         };
+-        let matches_shell = self.status_bar_matches_shell(background, window.is_window_active());
++        let matches_shell = self.status_bar_matches_shell(background);
+         let duration = std::time::Duration::from_millis(150);
+         let (background, moving) = transition::follow(&self.status_bar_background, transition::rgba_values(background), duration, transition::ease_out, !self.is_motion_reduced());
+@@ -2469,8 +2469,7 @@
+     }
+
+-    /// statusbarPart.ts `isPaintedWithShellBackground`: the bar, made opaque over the shell, is the shell's color; compact
+-    /// density has no gap above the bar to merge with.
+-    fn status_bar_matches_shell(&self, background: Rgba, active: bool) -> bool {
+-        let shell = self.shell_background(active);
++    /// Use the active shell for statusbarPart.ts `isPaintedWithShellBackground` so focus never changes the inset.
++    fn status_bar_matches_shell(&self, background: Rgba) -> bool {
++        let shell = self.shell_background(true);
+         let bytes = |color: Rgba| [color.r, color.g, color.b].map(|channel| (channel * 255.).round() as u8);
+         !self.compact_density() && bytes(crate::theme::make_opaque(background, shell)) == bytes(shell)
+--- a/native/crates/app/src/workbench/themes/tests.rs
++++ b/native/crates/app/src/workbench/themes/tests.rs
+@@ -353,4 +353,29 @@
+ }
+
++#[gpui::test]
++fn status_bar_items_stay_in_place_when_the_window_loses_focus(cx: &mut TestAppContext) {
++    let (workbench, cx, dir) = laid_out_workbench(cx);
++    workbench.update_in(cx, |workbench, window, cx| {
++        window.activate_window();
++        workbench.theme.set_customizations(&json!({
++            "modernUI.shellBackground": "#0d1117",
++            "modernUI.inactiveShellBackground": "#010409",
++            "statusBar.background": "#0d1117"
++        }), &Value::Null);
++        cx.notify();
++    });
++    cx.run_until_parked();
++    let positions = |workbench: &Workbench, _: &gpui::App| workbench.status_entry_bounds.borrow().iter().map(|(.., bounds)| bounds.origin.y).collect::<Vec<_>>();
++    assert!(cx.update(|window, _| window.is_window_active()));
++    let active = workbench.read_with(cx, positions);
++    assert!(!active.is_empty());
++    workbench.read_with(cx, |workbench, _| workbench.status_entry_bounds.borrow_mut().clear());
++    cx.deactivate_window();
++    cx.run_until_parked();
++    assert!(!cx.update(|window, _| window.is_window_active()));
++    assert_eq!(workbench.read_with(cx, positions), active);
++    let _ = std::fs::remove_dir_all(dir);
++}
++
+ // Upstream's parts keep their size and place across non-high-contrast themes: a border color a theme leaves
+ // undefined still lays out, or is drawn as an outline that takes no space (workbench/browser/media/part.css).
+@@ -359,4 +384,6 @@
+     use super::SettingTarget;
+     let (workbench, cx, dir) = laid_out_workbench(cx);
++    let matches_shell = |workbench: &Workbench, _: &gpui::App| workbench.status_bar_matches_shell(workbench.color("statusBar.background"));
++    let dark_modern_matches = workbench.read_with(cx, matches_shell);
+     let dark_modern = drawn_layout(cx);
+     assert!(dark_modern.1.len() > 50, "{:?}", dark_modern.1);
+@@ -369,5 +396,5 @@
+         cx.run_until_parked();
+         // floatingPanels.css `.matches-shell-background` (#350004): a status bar of the shell's color centers its items in its band and the gap above it.
+-        let status_bar_moves = workbench.update_in(cx, |workbench, window, _| workbench.status_bar_matches_shell(workbench.color("statusBar.background"), window.is_window_active()));
++        let status_bar_moves = workbench.read_with(cx, matches_shell) != dark_modern_matches;
+         let diff = match status_bar_moves {
+             true => moved(&dark_modern_above_status_bar, &drawn_layout_above(cx, status_bar_top)),

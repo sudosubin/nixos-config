@@ -1,38 +1,163 @@
+--- a/native/crates/app/src/explorer.rs
++++ b/native/crates/app/src/explorer.rs
+@@ -97,4 +97,6 @@
+     /// A file other files are nested under; it has a twistie as a folder does.
+     pub has_nests: bool,
++    /// A child of a file nest (explorerViewer.ts `nestedParent`).
++    pub is_nested: bool,
+     pub expanded: bool,
+     /// The new item's row: no name yet, `path` is its parent.
+@@ -731,5 +733,5 @@
+             // explorerViewer.ts `getChildren`: a single folder that fails to resolve shows a file item of its own resource.
+             if self.root_error(folder.fs_path()).is_some() {
+-                rows.push(Row { path: folder.fs_path().to_path_buf(), name: folder.name.clone(), depth: 1, is_dir: false, has_nests: false, expanded: false, is_new: false, compressed: Vec::new() });
++                rows.push(Row { path: folder.fs_path().to_path_buf(), name: folder.name.clone(), depth: 1, is_dir: false, has_nests: false, is_nested: false, expanded: false, is_new: false, compressed: Vec::new() });
+                 return rows;
+             }
+@@ -742,5 +744,5 @@
+             }
+             let expanded = self.expanded.contains(folder.fs_path());
+-            rows.push(Row { path: folder.fs_path().to_path_buf(), name: folder.name.clone(), depth: 1, is_dir: true, has_nests: false, expanded, is_new: false, compressed: Vec::new() });
++            rows.push(Row { path: folder.fs_path().to_path_buf(), name: folder.name.clone(), depth: 1, is_dir: true, has_nests: false, is_nested: false, expanded, is_new: false, compressed: Vec::new() });
+             if expanded && toward.is_none_or(|path| path.starts_with(folder.fs_path())) {
+                 self.push_children(folder.fs_path(), 2, toward, &mut rows);
+@@ -763,5 +765,5 @@
+             let Entry { child: Child { path, name, is_dir, .. }, nested, is_new } = entry.clone();
+             if is_new {
+-                rows.push(Row { path, name, depth, is_dir, has_nests: false, expanded: false, is_new: true, compressed: Vec::new() });
++                rows.push(Row { path, name, depth, is_dir, has_nests: false, is_nested: false, expanded: false, is_new: true, compressed: Vec::new() });
+                 continue;
+             }
+@@ -779,10 +781,10 @@
+                 false => has_nests && self.nest_expanded(&path),
+             };
+-            rows.push(Row { path: path.clone(), name, depth, is_dir, has_nests, expanded, is_new: false, compressed });
++            rows.push(Row { path: path.clone(), name, depth, is_dir, has_nests, is_nested: false, expanded, is_new: false, compressed });
+             if expanded && is_dir && toward.is_none_or(|toward| toward.starts_with(&path)) {
+                 self.push_children(&path, depth + 1, toward, rows);
+             }
+             if expanded && has_nests {
+-                rows.extend(nested.into_iter().filter(|child| !self.is_filtered_out(&child.path)).map(|Child { path, name, .. }| Row { path, name, depth: depth + 1, is_dir: false, has_nests: false, expanded: false, is_new: false, compressed: Vec::new() }));
++                rows.extend(nested.into_iter().filter(|child| !self.is_filtered_out(&child.path)).map(|Child { path, name, .. }| Row { path, name, depth: depth + 1, is_dir: false, has_nests: false, is_nested: true, expanded: false, is_new: false, compressed: Vec::new() }));
+             }
+         }
+@@ -1486,4 +1488,5 @@
+         );
+         assert!(rows[1].expanded, "explorer.fileNesting.expand defaults to true");
++        assert_eq!(rows.iter().filter(|row| row.is_nested).map(|row| row.name.as_str()).collect::<Vec<_>>(), ["a.js", "a.js.map", "Package-Lock.json"]);
+
+         tree.set_expanded(&root.join("a.ts"), false);
 --- a/native/crates/app/src/file_icons.rs
 +++ b/native/crates/app/src/file_icons.rs
-@@ -52,2 +52,3 @@
+@@ -51,4 +51,5 @@
+     /// `usesCurrentColor`: image icons are masks filled with the label color.
      uses_current_color: bool,
 +    pub hides_explorer_arrows: bool,
  }
-@@ -124,2 +125,3 @@
+
+@@ -99,4 +100,8 @@
+         let document: Value = serde_json::from_str(&crate::theme::strip_jsonc(&std::fs::read_to_string(&document_path)?))?;
+         let folder = document_path.parent().expect("a theme file has a folder");
++        Self::from_document(id, folder, document)
++    }
++
++    fn from_document(id: &str, folder: &Path, document: Value) -> anyhow::Result<Self> {
+         let font = &document["fonts"][0];
+         let face_data = match font["src"][0]["path"].as_str() {
+@@ -123,4 +128,5 @@
+             font_scale,
              uses_current_color: document["usesCurrentColor"] == true,
 +            hides_explorer_arrows: document["hidesExplorerArrows"] == true,
          })
-@@ -472,3 +474,3 @@
+     }
+@@ -133,6 +139,11 @@
+     }
+
+-    /// fileIconThemeData.ts `hasFolderIcons`: the explorer then draws an icon after each folder's twistie and
+-    /// stops aligning file icons with twisties.
++    pub fn has_file_icons(&self) -> bool {
++        [&self.base, &self.light, &self.high_contrast].into_iter().any(|section| {
++            section.file.is_some() || !section.file_extensions.is_empty() || !section.file_names.is_empty() || !section.language_ids.is_empty()
++        })
++    }
++
++    /// fileIconThemeData.ts `hasFolderIcons`.
+     pub fn has_folder_icons(&self) -> bool {
+         [&self.base, &self.light, &self.high_contrast].into_iter().any(Associations::has_folder_icons)
+@@ -407,4 +418,5 @@
+         assert!(theme.definitions["_default"].outline.is_some());
+         assert!(!theme.has_folder_icons());
++        assert!(!theme.hides_explorer_arrows);
+     }
+
+@@ -419,4 +431,16 @@
+     }
+
++    #[test]
++    fn a_theme_can_hide_explorer_arrows() {
++        let document = serde_json::json!({ "hidesExplorerArrows": true });
++        let theme = FileIconTheme::from_document("test", Path::new("."), document).unwrap();
++        assert!(theme.hides_explorer_arrows && !theme.has_file_icons());
++
++        let document = serde_json::json!({ "light": { "fileExtensions": { "ts": "_ts" } }, "iconDefinitions": { "_ts": {} } });
++        let theme = FileIconTheme::from_document("partial", Path::new("."), document).unwrap();
++        assert!(theme.has_file_icons());
++        assert_eq!(theme.definition_id("a.js", "javascript", ThemeKind::Light), None);
++    }
++
+     #[test]
+     fn image_themes_give_folders_their_icons() {
+@@ -471,5 +495,5 @@
+             .map(|id| (id.to_string(), IconDefinition { outline: None, image: None, mask: None, color: None }))
              .collect();
 -        let theme = FileIconTheme { id: String::new(), base, light: Associations::default(), high_contrast: Associations::default(), definitions, font_scale: 1.5, uses_current_color: false };
 +        let theme = FileIconTheme { id: String::new(), base, light: Associations::default(), high_contrast: Associations::default(), definitions, font_scale: 1.5, uses_current_color: false, hides_explorer_arrows: false };
          assert_eq!(theme.definition_id("/w/package.json", "json", ThemeKind::Dark), Some("_json"));
+         assert_eq!(theme.definition_id("/w/app/package.json", "json", ThemeKind::Dark), Some("_app_json"));
 --- a/native/crates/app/src/workbench.rs
 +++ b/native/crates/app/src/workbench.rs
-@@ -2092,2 +2092,3 @@
+@@ -2090,5 +2090,9 @@
+         let selection_outline = self.theme.color("contrastActiveBorder");
+         let folder_name = tree.workspace.label();
++        let has_file_icons = self.file_icons.as_ref().is_some_and(FileIconTheme::has_file_icons);
          let has_folder_icons = self.file_icons.as_ref().is_some_and(FileIconTheme::has_folder_icons);
 +        let hide_arrows = self.file_icons.as_ref().is_some_and(|theme| theme.hides_explorer_arrows);
++        let tree_indent = self.tree_indent();
++        let nest_offset = if has_file_icons && (hide_arrows || !has_folder_icons) { (22. - tree_indent).max(0.) } else { 0. };
          let active: Vec<usize> = tree_rows.iter().enumerate().filter(|(_, row)| tree.focused.as_ref() == Some(&row.path) || tree.selected.contains(&row.path)).map(|(index, _)| index).collect();
-@@ -2108,3 +2109,3 @@
+         let guides = self.tree_guides(list_scroll::ListId::Explorer, tree_rows.iter().map(|row| row.depth).collect(), &active, window);
+@@ -2107,5 +2111,6 @@
+         // abstractTree.ts `StickyScrollWidget` toggles only `focused` on its rows, never `selected`.
          let mut render_row = |(index, row): (usize, crate::explorer::Row), sticky: bool| {
 -            let row_guides = guides.row(index, 0.);
++            // tree.css `.hide-arrows .monaco-tl-indent` starts at 12px instead of 16px.
 +            let row_guides = guides.row(index, if hide_arrows { -4. } else { 0. });
              let twistie = match (row.is_dir || row.has_nests, row.expanded) {
-@@ -2162,2 +2163,4 @@
-             let has_nests = row.has_nests;
-+            // Nested files need their own toggle because clicking the row opens the file.
-+            let show_twistie = has_nests || (!hide_arrows && (is_dir || has_folder_icons || file_icon.is_none()));
-             let (twistie_path, row_expanded) = (path.clone(), row.expanded);
-@@ -2196,4 +2199,4 @@
+                 (true, true) => Some("chevron-down"),
+@@ -2150,5 +2155,7 @@
+                 false => icons.file_icon(&icon_path, self.languages.language_of(&icon_path, ""), self.theme.kind, 13., label_line, foreground),
+             });
+-            let indent = self.tree_indent() * (row.depth - 1) as f32;
++            // explorerViewer.ts forces a twistie on nest parents and aligns the child icons with theirs.
++            let hide_twistie = !row.has_nests && (hide_arrows || (!is_dir && has_file_icons && !has_folder_icons));
++            let indent = tree_indent * (row.depth - 1) as f32 + if row.is_nested { nest_offset } else { 0. };
+             // explorerViewer.ts passes `explorer.decorations` as the label's `fileDecorations`.
+             let decoration = self.file_decoration(&path, is_dir);
+@@ -2195,6 +2202,6 @@
+                 // list.css `.monaco-list-row:hover:not(.selected):not(.focused)`.
                  .when(!is_focused && !is_selected && !sticky, |row| row.hover(|row| row.bg(self.color("list.hoverBackground"))))
 -                .map(|row| match (file_icon, twistie.is_some() || has_folder_icons) {
 -                    (Some(icon), false) => row.pl(px(8. + indent)).child(icon.self_start()).child(div().self_start().flex_1().ml(px(6.)).line_height(px(label_line)).child(name)),
-+                .map(|row| match (file_icon, show_twistie) {
-+                    (icon, false) => row.pl(px(8. + indent)).children(icon.map(|icon| icon.self_start())).child(div().self_start().flex_1().ml(px(6.)).line_height(px(label_line)).child(name)),
++                .map(|row| match (file_icon, hide_twistie) {
++                    (icon, true) => row.pl(px(8. + indent)).children(icon.map(|icon| icon.self_start().mr(px(6.)))).child(div().self_start().flex_1().line_height(px(label_line)).child(name)),
                      // monaco-tl-twistie: 3px row inset, 8px base indent plus 8px per level, a 16px icon, 6px before the label.
+                     (icon, _) => {
+--- a/native/crates/app/src/workbench/type_navigation/tests.rs
++++ b/native/crates/app/src/workbench/type_navigation/tests.rs
+@@ -25,5 +25,5 @@
+ fn typed_words_match_a_compact_rows_folders() {
+     let compressed = vec![(PathBuf::from("a"), "a".into()), (PathBuf::from("a/b"), "b".into()), (PathBuf::from("a/b/c"), "c".into())];
+-    let row = Row { path: PathBuf::from("a/b/c"), name: "c".into(), depth: 1, is_dir: true, has_nests: false, expanded: false, is_new: false, compressed };
++    let row = Row { path: PathBuf::from("a/b/c"), name: "c".into(), depth: 1, is_dir: true, has_nests: false, is_nested: false, expanded: false, is_new: false, compressed };
+     assert_eq!(type_navigation_target(&[explorer_label(&row)], None, "a/b", true), Some(0));
+ }

@@ -1,6 +1,6 @@
 {
   // fonts
-  "workbench.experimental.fontFamily": "'Pravka Nerd Font Mono', 'Source Han Mono K', monospace",
+  "workbench.fontFamily": "'Pravka Nerd Font Mono', 'Source Han Mono K', monospace",
   "markdown.preview.fontFamily": "Noto Sans CJK KR",
   "editor.fontFamily": "'Pravka Nerd Font Mono', 'Source Han Mono K'",
   "debug.console.fontFamily": "'Pravka Nerd Font Mono', 'Source Han Mono K'",

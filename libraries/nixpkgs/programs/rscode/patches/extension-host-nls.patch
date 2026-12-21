@@ -1,31 +1,63 @@
+--- a/native/crates/app/src/extension_host_start.rs
++++ b/native/crates/app/src/extension_host_start.rs
+@@ -223,5 +223,7 @@
+                 None => (runtime, Vec::new()),
+             };
+-            ExtensionHost::start(HostOptions { runtime, entry: &entry, extra_env: host_debug.env.into_iter().chain(files::unc::utility_process_env()).collect(), extra_args, inbox }, &init)?
++            let nls = crate::nls::extension_host_env(exthost::language_packs::nls());
++            let extra_env = std::iter::once(nls).chain(host_debug.env).chain(files::unc::utility_process_env()).collect();
++            ExtensionHost::start(HostOptions { runtime, entry: &entry, extra_env, extra_args, inbox }, &init)?
+         }
+         #[cfg(test)]
 --- a/native/crates/app/src/nls.rs
 +++ b/native/crates/app/src/nls.rs
-@@ -218,2 +218,18 @@
-+/// VS Code's locale fields, including the legacy keys consumed by vscode-nls.
-+pub fn extension_host_config() -> String {
-+    let nls = exthost::language_packs::nls();
-+    let mut languages = serde_json::Map::new();
-+    if nls.language != "en" {
-+        languages.insert("*".into(), Value::String(nls.language.clone()));
-+    }
-+    serde_json::json!({
+@@ -212,8 +212,25 @@
+     match locale_flag.map(str::to_owned).or_else(argv_locale) {
+         Some(locale) => locale.to_lowercase(),
+-        None => process_zh_locale(&os_locale().to_lowercase()),
++        None => normalized_os_locale(),
+     }
+ }
+
++fn normalized_os_locale() -> String {
++    process_zh_locale(&os_locale().to_lowercase())
++}
++
++/// base/node/nls.ts keeps locale and availableLanguages for vscode-nls.
++pub fn extension_host_env(nls: &Nls) -> (String, String) {
++    let languages = if nls.language == "en" { serde_json::json!({}) } else { serde_json::json!({ "*": nls.language }) };
++    let config = serde_json::json!({
 +        "userLocale": nls.user_locale,
-+        "osLocale": process_zh_locale(&os_locale().to_lowercase()),
++        "osLocale": normalized_os_locale(),
 +        "resolvedLanguage": nls.language,
 +        "locale": nls.user_locale,
 +        "availableLanguages": languages,
-+    }).to_string()
++    });
++    ("VSCODE_NLS_CONFIG".into(), config.to_string())
 +}
 +
  #[cfg(target_os = "macos")]
  fn os_locale() -> String {
---- a/native/crates/app/src/extension_host_start.rs
-+++ b/native/crates/app/src/extension_host_start.rs
-@@ -224,3 +224,6 @@
-             };
--            ExtensionHost::start(HostOptions { runtime, entry: &entry, extra_env: host_debug.env.into_iter().chain(files::unc::utility_process_env()).collect(), extra_args, inbox }, &init)?
-+            let mut extra_env = vec![("VSCODE_NLS_CONFIG".into(), crate::nls::extension_host_config())];
-+            extra_env.extend(host_debug.env);
-+            extra_env.extend(files::unc::utility_process_env());
-+            ExtensionHost::start(HostOptions { runtime, entry: &entry, extra_env, extra_args, inbox }, &init)?
-         }
+--- a/native/crates/app/src/nls/tests.rs
++++ b/native/crates/app/src/nls/tests.rs
+@@ -100,4 +100,20 @@
+ }
+
++#[test]
++fn extension_host_nls_keeps_the_requested_locale_with_and_without_a_pack() {
++    let mut nls = Nls::english("fr-ca");
++    for (language, available) in [("en", json!({})), ("fr", json!({ "*": "fr" }))] {
++        nls.language = language.into();
++        let (name, value) = extension_host_env(&nls);
++        assert_eq!(name, "VSCODE_NLS_CONFIG");
++        let config: Value = serde_json::from_str(&value).unwrap();
++        assert_eq!(config["userLocale"], "fr-ca");
++        assert_eq!(config["locale"], "fr-ca");
++        assert_eq!(config["resolvedLanguage"], language);
++        assert_eq!(config["availableLanguages"], available);
++        assert!(config["osLocale"].is_string());
++    }
++}
++
+ #[test]
+ fn argv_locale_is_written_and_cleared() {
