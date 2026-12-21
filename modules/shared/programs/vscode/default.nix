@@ -10,7 +10,6 @@ in
       extensions =
         (with extensions.open-vsx; [
           adguard.adblock
-          anthropic.claude-code
           arcanis.vscode-zipfs
           astral-sh.ty
           biomejs.biome
