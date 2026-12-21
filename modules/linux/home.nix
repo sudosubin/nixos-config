@@ -24,7 +24,6 @@
         wtp
 
         # Utility
-        figma-linux
         keepassxc
         linear-cli
         nautilus
