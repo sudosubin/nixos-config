@@ -1,0 +1,87 @@
+diff --git a/native/crates/app/src/extension_host_start.rs b/native/crates/app/src/extension_host_start.rs
+index 6d813fd1b30..f7f9638a6f8 100644
+--- a/native/crates/app/src/extension_host_start.rs
++++ b/native/crates/app/src/extension_host_start.rs
+@@ -222,7 +222,9 @@ fn run_extension_host(
+                 Some(port) => (Runtime::Node, host_debug.node_args(port)),
+                 None => (runtime, Vec::new()),
+             };
+-            ExtensionHost::start(HostOptions { runtime, entry: &entry, extra_env: host_debug.env.into_iter().chain(files::unc::utility_process_env()).collect(), extra_args, inbox }, &init)?
++            let nls = crate::nls::extension_host_env(exthost::language_packs::nls());
++            let extra_env = std::iter::once(nls).chain(host_debug.env).chain(files::unc::utility_process_env()).collect();
++            ExtensionHost::start(HostOptions { runtime, entry: &entry, extra_env, extra_args, inbox }, &init)?
+         }
+         #[cfg(test)]
+         HostProcess::Silent(opened) => {
+diff --git a/native/crates/app/src/nls.rs b/native/crates/app/src/nls.rs
+index 1def69cb476..7745e741a48 100644
+--- a/native/crates/app/src/nls.rs
++++ b/native/crates/app/src/nls.rs
+@@ -211,10 +211,27 @@ pub fn user_locale(locale_flag: Option<&str>, argv_file: &Path) -> String {
+     };
+     match locale_flag.map(str::to_owned).or_else(argv_locale) {
+         Some(locale) => locale.to_lowercase(),
+-        None => process_zh_locale(&os_locale().to_lowercase()),
++        None => normalized_os_locale(),
+     }
+ }
+ 
++fn normalized_os_locale() -> String {
++    process_zh_locale(&os_locale().to_lowercase())
++}
++
++/// base/node/nls.ts keeps locale and availableLanguages for vscode-nls.
++pub fn extension_host_env(nls: &Nls) -> (String, String) {
++    let languages = if nls.language == "en" { serde_json::json!({}) } else { serde_json::json!({ "*": nls.language }) };
++    let config = serde_json::json!({
++        "userLocale": nls.user_locale,
++        "osLocale": normalized_os_locale(),
++        "resolvedLanguage": nls.language,
++        "locale": nls.user_locale,
++        "availableLanguages": languages,
++    });
++    ("VSCODE_NLS_CONFIG".into(), config.to_string())
++}
++
+ #[cfg(target_os = "macos")]
+ fn os_locale() -> String {
+     let languages = objc2_foundation::NSLocale::preferredLanguages();
+diff --git a/native/crates/app/src/nls/tests.rs b/native/crates/app/src/nls/tests.rs
+index 87dc9791daf..86ed732ae53 100644
+--- a/native/crates/app/src/nls/tests.rs
++++ b/native/crates/app/src/nls/tests.rs
+@@ -99,6 +99,22 @@ fn chinese_locales() {
+     assert_eq!(process_zh_locale("fr-fr"), "fr-fr");
+ }
+ 
++#[test]
++fn extension_host_nls_keeps_the_requested_locale_with_and_without_a_pack() {
++    let mut nls = Nls::english("fr-ca");
++    for (language, available) in [("en", json!({})), ("fr", json!({ "*": "fr" }))] {
++        nls.language = language.into();
++        let (name, value) = extension_host_env(&nls);
++        assert_eq!(name, "VSCODE_NLS_CONFIG");
++        let config: Value = serde_json::from_str(&value).unwrap();
++        assert_eq!(config["userLocale"], "fr-ca");
++        assert_eq!(config["locale"], "fr-ca");
++        assert_eq!(config["resolvedLanguage"], language);
++        assert_eq!(config["availableLanguages"], available);
++        assert!(config["osLocale"].is_string());
++    }
++}
++
+ #[test]
+ fn argv_locale_is_written_and_cleared() {
+     let file = std::env::temp_dir().join(format!("rscode-argv-locale-{}/argv.json", std::process::id()));
+diff --git a/port/notes.md b/port/notes.md
+index f767f0043de..c28340e1f1e 100644
+--- a/port/notes.md
++++ b/port/notes.md
+@@ -1627,6 +1627,7 @@ Choice: `app/src/touch_bar.rs::ignore_stale_finder_observations` replaces `-[NSO
+ 
+ ## Display language across the UI (milestone 34, rscode#764)
+ 
++- shortcut: `native/crates/app/src/nls.rs` `extension_host_env` omits `_translationsConfigFile`, so `vscode-nls` can use translations shipped with an extension but cannot load them from installed language packs.
+ - `port/tools/translation/translation-inventory.ts` `inventory` keeps separate records for uses of the same English default. A menu, a picker and a hover may have different keys and different coverage. `port/tools/translation/readme-translation.ts` `coverage` counts each matched use, and reports unmatched candidates separately. A matching English literal alone cannot establish that a translation is missing. Run `bun port/tools/translation/readme-translation.ts --inventory` with an optional `--pack path/to/main.i18n.json` to see the file, symbol, candidate keys and reason for each classification.
+ - `port/tools/translation/translation-inventory.ts` `includedKeys` follows removed and inapplicable units, including their entries in shared modules such as `settingsLayout.ts`. `keyboardTables` lists key names from VS Code's `keyCodes.ts`, native-keymap and the Chromium DOM code tables. Their spelling is part of keyboard mapping and user settings. A Delete command outside those tables still needs a lookup. The keyboard and shared-module fixtures in `port/tools/translation/readme-translation.test.ts` cover both distinctions.
+ - `native/crates/app/src/nls.rs` `localize_args` follows `src/vs/nls.ts` `_format`. It substitutes numbered arguments once so a user path containing braces stays literal. `native/crates/app/src/workbench/hover.rs` `action_title` resolves the title for the command and its current state before the shortcut is appended. `port/fixtures/extensions/ui-localized-workbench.json` checks the same window with a selected pack and after restarting in English.

@@ -1,0 +1,55 @@
+diff --git a/native/crates/exthost/src/exit_tests.rs b/native/crates/exthost/src/exit_tests.rs
+index 7da7c37073a..b91cb07dbeb 100644
+--- a/native/crates/exthost/src/exit_tests.rs
++++ b/native/crates/exthost/src/exit_tests.rs
+@@ -131,6 +131,7 @@ fn quit_reaps_hosts_paused_during_startup() {
+         let entry = dir.join("paused.cjs");
+         std::fs::write(&entry, r#"
+             require('fs').writeFileSync(process.env.MARKER + '.editor', process.env.VSCODE_PID ?? '');
++            require('fs').writeFileSync(process.env.MARKER + '.exec', process.env.VSCODE_EXEC_PATH ?? '');
+             const paused = () => require('fs').writeFileSync(process.env.MARKER, String(process.pid));
+             if (process.env.PHASE === 'connect') {
+                 paused();
+@@ -173,6 +174,7 @@ fn quit_reaps_hosts_paused_during_startup() {
+         assert!(start.join().unwrap().is_err(), "shutdown cancels the startup");
+         assert!(!alive(pid), "the session reaped its paused host");
+         assert_eq!(read(&dir, "pid.editor"), std::process::id().to_string());
++        assert_eq!(read(&dir, "pid.exec"), std::env::current_exe().unwrap().to_string_lossy());
+         std::fs::remove_dir_all(&dir).unwrap();
+         return;
+     }
+@@ -180,6 +182,7 @@ fn quit_reaps_hosts_paused_during_startup() {
+     for phase in ["connect", "ready", "initialized"] {
+         for closing_window in [false, true] {
+             let mut command = Command::new(std::env::current_exe().unwrap());
++            command.env("VSCODE_EXEC_PATH", "stale-editor");
+             if closing_window {
+                 command.env("RSCODE_TEST_CLOSE_WINDOW", "1");
+             }
+diff --git a/native/crates/exthost/src/lib.rs b/native/crates/exthost/src/lib.rs
+index 359ef2d8419..268df524e71 100644
+--- a/native/crates/exthost/src/lib.rs
++++ b/native/crates/exthost/src/lib.rs
+@@ -736,6 +736,10 @@ impl ExtensionHost {
+         let mut listener = Listener::bind(&socket_path)?;
+ 
+         let mut command = background_command(runtime.executable());
++        match std::env::current_exe() {
++            Ok(path) => command.env("VSCODE_EXEC_PATH", path),
++            Err(_) => command.env_remove("VSCODE_EXEC_PATH"),
++        };
+         command
+             .args(runtime.runtime_args())
+             .args(options.extra_args)
+diff --git a/port/notes.md b/port/notes.md
+index ab4a87477e8..48769e8cb0f 100644
+--- a/port/notes.md
++++ b/port/notes.md
+@@ -22,6 +22,7 @@ Decisions, traps and findings that the ledger rows point to. Newest at the end o
+ - Startup calls main must make before `$startExtensionHost` (they come from MainThread* constructors upstream): `$initializeConfiguration`, `$initializeWorkspace`, `$initializeTelemetryLevel`, `$acceptEditorTabModel`. Without the tab model, typescript-language-features fails on `window.tabGroups.activeTabGroup`.
+ - Main must answer `MainThreadWindow.$getInitialState` with `{isFocused, isActive}` and `MainThreadLanguageModelTools.$getTools` with an array, or the host logs unhandled rejections. A MainThread* method the port does not implement answers `undefined` (the session.rs fallback).
+ - A host that exits, or whose session fails after the handshake (the session's drop kills the host process), is stopped as abstractExtensionService.ts `_onExtensionHostCrashOrExit` does (`_onExtensionHostCrashed` of a local process host, nativeExtensionService.ts `_onExtensionHostExit`): `_doStopExtensionHosts` disposes what it registered, the window's commands, providers and markers, in every window, then an extension development window closes (extension_host_restart.rs `extension_host_exited`); the CLI extension-test branch of `_onExtensionHostExit` (`exit(code)`) is the session thread's own exit, unchanged. A start that fails before any process runs is not an exit: localProcessExtensionHost.ts `start` listens for the process's `onExit` only once it spawned it. A host a restart replaced or a stop stopped is not heard, as upstream disposed its manager: its exit leaves the next host and its started state alone. The stop clears `host.started`, and the eager activations of a host stopped or replaced meanwhile do not set it again (configuration.rs `extension_host_activated`). Not yet (ledger "Later: Extension host crash restart"): what nativeExtensionService.ts `_onExtensionHostCrashed` does next, the automatic restart ("The extension host terminated unexpectedly. Restarting...", `ExtensionHostCrashTracker`) and past its limit the prompt with Restart Extension Host, Start Extension Bisect and Learn More in a built app, Open Developer Tools otherwise, the `VersionMismatch` prompt, `_logExtensionHostCrash` and the crash telemetry; the window stays without a host until one is restarted. A spawned host that dies before the handshake (a crash during startup, a broken handshake) is an exit upstream, whose listener is registered right after the spawn, and closes an extension development window; exthost `ExtensionHost::start` returns one error for that and for a host that never spawned, so the port ignores both, as main did. `_doStopExtensionHosts` `clearRuntimeStatus` and the `onDidChangeExtensionsStatus` it fires are not ported: perf.rs keeps the activation times and runtime errors of a stopped host, as after Restart Extension Host. With no remote agent yet, the `Remote` branch of abstractExtensionService.ts `_onExtensionHostCrashed` (`stopOne`, `_onRemoteExtensionHostCrashed`) is not ported either. The `terminated unexpectedly. Code: .., Signal: ..` log line is the port's exit or failure line, without code or signal. Check: cargo test -p app the_exit_of_the_current_host_disposes_its_commands a_failed_hosts_commands_go_with_it the_exit_of_a_stopped_host_leaves_an_extension_development_window_open a_host_that_never_started_leaves_an_extension_development_window_open a_host_stopped_during_its_activations_is_not_started a_replaced_hosts_activations_leave_the_new_host_unstarted
++- `extHostVariableResolverService.ts` reads `VSCODE_EXEC_PATH` for `${execPath}`. `ExtensionHost::start` uses `std::env::current_exe()` like native tasks in `app/src/workbench/task_service.rs` and clears any inherited value if lookup fails.
+ 
+ ## Bun (1.4.5) as the extension host runtime
+ 

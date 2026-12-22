@@ -37,13 +37,15 @@ rustPackages_1_100.rustPlatform.buildRustPackage {
   pname = "rscode-native";
   inherit src version;
   patches = [
-    ./patches/explorer-arrows.patch
-    ./patches/extension-host-nls.patch
-    ./patches/extension-host-process.patch
-    ./patches/status-bar-focus.patch
-    ./patches/workbench-font.patch
-    # Adapt rokartur/rscode#1429 to the workbench font patch.
-    ./patches/editor-font-fallbacks.patch
+    ./patches/1368-extension-host-nls.patch
+    ./patches/1369-extension-host-pid.patch
+    ./patches/1370-explorer-arrows.patch
+    ./patches/1371-workbench-font.patch
+    ./patches/1372-status-bar-focus.patch
+    ./patches/1429-editor-font-fallbacks.patch
+    ./patches/1545-extension-host-exec-path.patch
+
+    ./patches/editor-font-layout.patch
   ];
   cargoRoot = "native";
   buildAndTestSubdir = "native";

@@ -1,33 +1,44 @@
+diff --git a/native/crates/app/src/workbench/editor_view.rs b/native/crates/app/src/workbench/editor_view.rs
+index 918b5d0aad2..0e6d7de12fb 100644
 --- a/native/crates/app/src/workbench/editor_view.rs
 +++ b/native/crates/app/src/workbench/editor_view.rs
-@@ -41,5 +41,5 @@
+@@ -40,7 +40,7 @@ pub(super) mod unchanged_regions_view;
+ use files::encoding::SUPPORTED_ENCODINGS;
  use serde_json::{Value, json};
-
+ 
 -use font_info::EditorFont;
 +use font_info::{EditorFont, EditorFontStyled as _};
-
+ 
  use super::Workbench;
-@@ -1452,5 +1452,5 @@
+ use super::editor_groups::TabBar;
+@@ -1451,7 +1451,7 @@ impl Workbench {
+         }
          let metrics = self.editor_metrics(editor, window);
          let rows = self.editor_lines(editor, 0..editor.view_line_count(), metrics, window, cx);
 -        div().flex_1().flex().flex_col().font_family(metrics.font_family).font_weight(metrics.font_weight).text_size(px(metrics.font_size)).line_height(px(metrics.line_height)).children(rows)
 +        div().flex_1().flex().flex_col().font_family(metrics.font_family).font_fallbacks(metrics.font_fallbacks).font_weight(metrics.font_weight).text_size(px(metrics.font_size)).line_height(px(metrics.line_height)).children(rows)
      }
-
-@@ -1524,4 +1524,5 @@
+ 
+     pub(super) fn text_area(&self, editor: &OpenEditor, window: &mut Window, cx: &mut Context<Self>) -> Stateful<Div> {
+@@ -1523,6 +1523,7 @@ impl Workbench {
+             .relative()
              .overflow_hidden()
              .font_family(metrics.font_family)
 +            .font_fallbacks(metrics.font_fallbacks)
              .text_size(px(metrics.font_size))
              .line_height(px(metrics.line_height))
-@@ -3632,4 +3633,5 @@
+             .when(!inactive, |area| area.track_focus(&self.editor_focus))
+@@ -3631,6 +3632,7 @@ impl Workbench {
+ #[derive(Clone, Copy)]
  pub(super) struct EditorMetrics {
      pub(super) font_family: &'static str,
 +    pub(super) font_fallbacks: font_info::EditorFallbacks,
      pub(super) font_weight: gpui::FontWeight,
      pub(super) font_size: f32,
-@@ -3700,7 +3702,7 @@
-
+     pub(super) line_height: f32,
+@@ -3699,9 +3701,9 @@ impl EditorMetrics {
+     }
+ 
      pub(super) fn measure_with_min_chars(window: &Window, editor_font: EditorFont, line_count: usize, line_numbers: LineNumbers, min_chars: usize) -> Self {
 -        let EditorFont { family, weight, size: font_size, line_height } = editor_font;
 +        let EditorFont { family, fallbacks, weight, size: font_size, line_height } = editor_font;
@@ -36,61 +47,84 @@
 +        let text_font = gpui::Font { weight, fallbacks: fallbacks.cloned(), ..font(family) };
          let font_id = text_system.resolve_font(&text_font);
          let advance = |c: char| text_system.advance(font_id, px(font_size), c).expect("a monospace font has ASCII glyphs").width.into();
-@@ -3717,5 +3719,5 @@
+         let max_digit_width = ('0'..='9').map(advance).fold(0., f32::max);
+@@ -3716,7 +3718,7 @@ impl EditorMetrics {
+         // content box takes its width (`decoration_types::ContentStyle::text_columns`).
          crate::editor::set_emoji_columns(shaped("\u{2705}") / advance('x'));
          let digits = if line_numbers == LineNumbers::Off { 0 } else { line_count.to_string().len().max(min_chars) };
 -        EditorMetrics { font_family: family, font_weight: weight, font_size, line_height, char_width: advance('x'), line_numbers, line_numbers_width: (digits as f32 * max_digit_width).round(), decorations_width: DECORATIONS_WIDTH, glyph_margin: true }
 +        EditorMetrics { font_family: family, font_fallbacks: fallbacks, font_weight: weight, font_size, line_height, char_width: advance('x'), line_numbers, line_numbers_width: (digits as f32 * max_digit_width).round(), decorations_width: DECORATIONS_WIDTH, glyph_margin: true }
      }
  }
-@@ -4509,5 +4511,5 @@
+ 
+@@ -4508,7 +4510,7 @@ mod tests {
+         let (metrics, shaped0, shaped1, layout0, layout1) = workbench.update_in(cx, |workbench, window, _| {
              let editor = workbench.editors.active().expect("thai.txt is open");
              let metrics = workbench.editor_metrics(editor, window);
 -            let font = gpui::Font { weight: metrics.font_weight, ..gpui::font(metrics.font_family) };
 +            let font = gpui::Font { weight: metrics.font_weight, fallbacks: metrics.font_fallbacks.cloned(), ..gpui::font(metrics.font_family) };
              let shape = |text: &str| {
                  let run = gpui::TextRun { len: text.len(), font: font.clone(), color: gpui::Hsla::default(), background_color: None, underline: None, strikethrough: None };
+                 window.text_system().shape_line(text.to_string().into(), gpui::px(metrics.font_size), &[run], None)
+diff --git a/native/crates/app/src/workbench/editor_view/diff_editor_view.rs b/native/crates/app/src/workbench/editor_view/diff_editor_view.rs
+index d54ea9a29da..63a0149b246 100644
 --- a/native/crates/app/src/workbench/editor_view/diff_editor_view.rs
 +++ b/native/crates/app/src/workbench/editor_view/diff_editor_view.rs
-@@ -10,4 +10,5 @@
+@@ -9,6 +9,7 @@ use diff::{LineRange, LinesDiff};
+ use gpui::{Context, Div, PathBuilder, Rgba, ScrollEvent, StyledText, Window, canvas, div, fill, point, prelude::*, px, size};
  use serde_json::{Value, json};
-
+ 
 +use super::font_info::EditorFontStyled as _;
  use super::unchanged_regions_view::{PLACEHOLDER_HEIGHT, zero_based};
  use super::{EditorMetrics, LineNumbers, Workbench};
-@@ -714,4 +715,5 @@
+ use crate::workbench::comment_thread_floating::FloatingHost;
+@@ -713,6 +714,7 @@ impl Workbench {
+             .relative()
              .overflow_hidden()
              .font_family(metrics.font_family)
 +            .font_fallbacks(metrics.font_fallbacks)
              .font_weight(metrics.font_weight)
              .text_size(px(metrics.font_size))
-@@ -813,5 +815,5 @@
+             .line_height(px(line_height))
+@@ -812,7 +814,7 @@ impl Workbench {
+             let text = &original.document().lines[line_number - 1];
              let highlights = original.document().tokens.highlights(&self.theme, &self.languages, &original.document().lines, line_number - 1, tab_size);
              content = content.child(div().absolute().top_0().left_0().whitespace_nowrap().child(StyledText::new(expand_tabs(text, tab_size)).with_highlights(highlights)));
 -            let metrics = EditorMetrics { font_family: super::EDITOR_FONT, font_weight: gpui::FontWeight::NORMAL, font_size: 0., line_height, char_width, line_numbers: LineNumbers::Off, line_numbers_width: 0., decorations_width: 0., glyph_margin: true };
 +            let metrics = EditorMetrics { font_family: super::EDITOR_FONT, font_fallbacks: None, font_weight: gpui::FontWeight::NORMAL, font_size: 0., line_height, char_width, line_numbers: LineNumbers::Off, line_numbers_width: 0., decorations_width: 0., glyph_margin: true };
              let sign_left = content_left - diff_decorations_width(char_width);
              block = block.child(
+                 div()
+diff --git a/native/crates/app/src/workbench/editor_view/font_info.rs b/native/crates/app/src/workbench/editor_view/font_info.rs
+index d7afe64..348939c 100644
 --- a/native/crates/app/src/workbench/editor_view/font_info.rs
 +++ b/native/crates/app/src/workbench/editor_view/font_info.rs
-@@ -6,5 +6,5 @@
+@@ -5,7 +5,7 @@
+ use std::collections::HashMap;
  use std::sync::{LazyLock, Mutex};
-
+ 
 -use gpui::{FontFallbacks, FontWeight, Window, font};
 +use gpui::{FontFallbacks, FontWeight, Styled, Window, font};
-
+ 
  use super::EDITOR_FONT;
-@@ -22,4 +22,5 @@
+ use crate::editor::OpenEditor;
+@@ -21,11 +21,28 @@ const MINIMUM_LINE_HEIGHT: f32 = 8.;
+ #[derive(Clone, Copy, PartialEq, Debug)]
  pub(in crate::workbench) struct EditorFont {
      pub(in crate::workbench) family: &'static str,
++    /// The rest of `editor.fontFamily`'s installed families, tried glyph by glyph after `family`. Only the fonts
++    /// `editor_font` and `global_editor_font` resolve carry them; `bare_font_info` leaves `None`.
 +    pub(in crate::workbench) fallbacks: EditorFallbacks,
      pub(in crate::workbench) weight: FontWeight,
      pub(in crate::workbench) size: f32,
-@@ -27,4 +28,15 @@
+     pub(in crate::workbench) line_height: f32,
  }
-
+ 
++/// The installed families of `editor.fontFamily` after the first, interned like the family names so that
++/// `EditorFont` and `EditorMetrics` stay `Copy`.
 +pub(in crate::workbench) type EditorFallbacks = Option<&'static FontFallbacks>;
 +
++/// Styles `fontFallbacks` on an element: `Styled` has `font_family` but no setter for the fallbacks.
 +pub(in crate::workbench) trait EditorFontStyled: Styled + Sized {
 +    fn font_fallbacks(mut self, fallbacks: EditorFallbacks) -> Self {
 +        self.text_style().font_fallbacks = fallbacks.cloned();
@@ -102,112 +136,107 @@
 +
  impl Workbench {
      pub(in crate::workbench) fn apply_workbench_font(&self, window: &mut Window) {
-@@ -41,12 +53,12 @@
+         #[cfg(target_os = "linux")]
+@@ -49,14 +66,18 @@ impl Workbench {
+ 
      /// fontInfoFromSettings.ts `createBareFontInfoFromValidatedSettings` of `editor`'s options, with the editor zoom.
      pub(in crate::workbench) fn editor_font(&self, editor: &OpenEditor, window: &Window) -> EditorFont {
 -        let family = resolve_family(&self.editor_option(editor, &FONT_FAMILY), window);
 -        bare_font_info(family, self.editor_option(editor, &FONT_WEIGHT), self.editor_option(editor, &FONT_SIZE), self.editor_option(editor, &LINE_HEIGHT), self.editor_zoom.multiplier())
-+        let (family, fallbacks) = resolve_family(&self.editor_option(editor, &FONT_FAMILY), window);
++        let list = self.editor_option(editor, &FONT_FAMILY);
++        let family = resolve_family(&list, window);
++        let fallbacks = resolve_editor_fallbacks(&list, window);
 +        EditorFont { fallbacks, ..bare_font_info(family, self.editor_option(editor, &FONT_WEIGHT), self.editor_option(editor, &FONT_SIZE), self.editor_option(editor, &LINE_HEIGHT), self.editor_zoom.multiplier()) }
      }
-
+ 
      /// `editor_font` outside a code editor: no language override.
      pub(in crate::workbench) fn global_editor_font(&self, window: &Window) -> EditorFont {
 -        let family = resolve_family(&self.global_editor_option(&FONT_FAMILY), window);
 -        bare_font_info(family, self.global_editor_option(&FONT_WEIGHT), self.global_editor_option(&FONT_SIZE), self.global_editor_option(&LINE_HEIGHT), self.editor_zoom.multiplier())
-+        let (family, fallbacks) = resolve_family(&self.global_editor_option(&FONT_FAMILY), window);
++        let list = self.global_editor_option(&FONT_FAMILY);
++        let family = resolve_family(&list, window);
++        let fallbacks = resolve_editor_fallbacks(&list, window);
 +        EditorFont { fallbacks, ..bare_font_info(family, self.global_editor_option(&FONT_WEIGHT), self.global_editor_option(&FONT_SIZE), self.global_editor_option(&LINE_HEIGHT), self.editor_zoom.multiplier()) }
      }
-
-@@ -64,10 +76,11 @@
-     /// `editor_font`'s family where the editor's text resolved it, for the parts drawn inside it.
-     pub(in crate::workbench) fn editor_font_family(&self, editor: &OpenEditor) -> &'static str {
--        RESOLVED.lock().unwrap().get(&self.editor_option(editor, &FONT_FAMILY)).copied().unwrap_or(EDITOR_FONT)
-+        cached_family(&self.editor_option(editor, &FONT_FAMILY)).0
-     }
-
-     /// `editor_font` as the editor's text resolved it: the font info of the widgets drawn over a code editor.
-     pub(in crate::workbench) fn editor_font_info(&self, editor: &OpenEditor) -> EditorFont {
--        bare_font_info(self.editor_font_family(editor), self.editor_option(editor, &FONT_WEIGHT), self.editor_option(editor, &FONT_SIZE), self.editor_option(editor, &LINE_HEIGHT), self.editor_zoom.multiplier())
-+        let (family, fallbacks) = cached_family(&self.editor_option(editor, &FONT_FAMILY));
-+        EditorFont { fallbacks, ..bare_font_info(family, self.editor_option(editor, &FONT_WEIGHT), self.editor_option(editor, &FONT_SIZE), self.editor_option(editor, &LINE_HEIGHT), self.editor_zoom.multiplier()) }
-     }
-
-@@ -83,6 +96,6 @@
-     /// that read the `editor` configuration (`createBareFontInfoFromRawSettings`).
-     pub(in crate::workbench) fn global_editor_font_info(&self) -> EditorFont {
--        let family = RESOLVED.lock().unwrap().get(&self.global_editor_option(&FONT_FAMILY)).copied().unwrap_or(EDITOR_FONT);
--        bare_font_info(family, self.global_editor_option(&FONT_WEIGHT), self.global_editor_option(&FONT_SIZE), self.global_editor_option(&LINE_HEIGHT), self.editor_zoom.multiplier())
-+        let (family, fallbacks) = cached_family(&self.global_editor_option(&FONT_FAMILY));
-+        EditorFont { fallbacks, ..bare_font_info(family, self.global_editor_option(&FONT_WEIGHT), self.global_editor_option(&FONT_SIZE), self.global_editor_option(&LINE_HEIGHT), self.editor_zoom.multiplier()) }
-     }
- }
-@@ -114,5 +127,5 @@
+ 
+     /// `editor_font_info`'s size without its family lookup (a lock and the option's `String`): the em of the
+@@ -122,7 +143,7 @@ pub(in crate::workbench) fn bare_font_info(family: &'static str, weight: FontWei
+         height => height,
      };
      let line_height = line_height.round().max(MINIMUM_LINE_HEIGHT);
 -    EditorFont { family, weight, size: font_size * zoom, line_height: (line_height * zoom).trunc() }
 +    EditorFont { family, fallbacks: None, weight, size: font_size * zoom, line_height: (line_height * zoom).trunc() }
  }
-
-@@ -226,5 +239,6 @@
+ 
+ /// A generic `monospace`, first installed wins: the Linux and Windows text systems match only installed family
+@@ -160,6 +181,7 @@ pub(crate) fn warm_linux_monospace(cx: &mut gpui::App) {
+             if LINUX_FONTS.set(fonts).is_ok() {
+                 RESOLVED.lock().unwrap().clear();
+                 RESOLVED_WITH_FALLBACKS.lock().unwrap().clear();
++                RESOLVED_FALLBACKS.lock().unwrap().clear();
+                 cx.refresh_windows();
+             }
+         });
+@@ -231,6 +253,7 @@ fn family_list<'a>(names: impl Iterator<Item = &'a str> + 'a, monospace: &'a [&'
  }
-
--static RESOLVED: LazyLock<Mutex<HashMap<String, &'static str>>> = LazyLock::new(Default::default);
-+type EditorFamily = (&'static str, EditorFallbacks);
-+static RESOLVED: LazyLock<Mutex<HashMap<String, EditorFamily>>> = LazyLock::new(Default::default);
+ 
+ static RESOLVED: LazyLock<Mutex<HashMap<String, &'static str>>> = LazyLock::new(Default::default);
++static RESOLVED_FALLBACKS: LazyLock<Mutex<HashMap<String, EditorFallbacks>>> = LazyLock::new(Default::default);
  type TerminalFamily = (&'static str, Option<FontFallbacks>);
  static RESOLVED_WITH_FALLBACKS: LazyLock<Mutex<HashMap<String, TerminalFamily>>> = LazyLock::new(Default::default);
-@@ -274,11 +288,17 @@
+ 
+@@ -287,6 +310,17 @@ pub(in crate::workbench) fn resolve_family(list: &str, window: &Window) -> &'sta
+     family
  }
-
--pub(in crate::workbench) fn resolve_family(list: &str, window: &Window) -> &'static str {
--    if let Some(family) = RESOLVED.lock().unwrap().get(list) {
--        return family;
-+fn cached_family(list: &str) -> EditorFamily {
-+    RESOLVED.lock().unwrap().get(list).copied().unwrap_or((EDITOR_FONT, None))
+ 
++/// `resolve_family`'s list as the editor draws it: the fallbacks the terminal passes to GPUI, leaked once per distinct
++/// `editor.fontFamily` value like `intern` does the family names (rscode#1422).
++pub(in crate::workbench) fn resolve_editor_fallbacks(list: &str, window: &Window) -> EditorFallbacks {
++    if let Some(fallbacks) = RESOLVED_FALLBACKS.lock().unwrap().get(list) {
++        return *fallbacks;
++    }
++    let fallbacks = resolve_family_with_fallbacks(list, window).1.map(intern_fallbacks);
++    RESOLVED_FALLBACKS.lock().unwrap().insert(list.to_owned(), fallbacks);
++    fallbacks
 +}
 +
-+fn resolve_family(list: &str, window: &Window) -> EditorFamily {
-+    if let Some(resolved) = RESOLVED.lock().unwrap().get(list) {
-+        return *resolved;
-     }
--    let family = first_installed(&mut installed_families(list, monospace_families(), |name| installed_family(window, name)));
--    RESOLVED.lock().unwrap().insert(list.to_string(), family);
--    family
-+    let (family, fallbacks) = resolve_family_with_fallbacks(list, window);
-+    // An empty cascade overrides the window's UI fallbacks.
-+    let resolved = (family, Some(intern_fallbacks(fallbacks.unwrap_or_default())));
-+    RESOLVED.lock().unwrap().insert(list.to_owned(), resolved);
-+    resolved
+ pub(in crate::workbench) fn resolve_family_with_fallbacks(list: &str, window: &Window) -> TerminalFamily {
+     if let Some(resolved) = RESOLVED_WITH_FALLBACKS.lock().unwrap().get(list) {
+         return resolved.clone();
+@@ -320,6 +354,18 @@ fn unique_fallbacks(primary: &str, families: impl Iterator<Item = String>) -> Op
+     (!fallbacks.is_empty()).then(|| FontFallbacks::from_fonts(fallbacks))
  }
-
-@@ -312,4 +332,16 @@
- }
-
-+// Keep EditorMetrics Copy and share identical fallback lists across settings.
+ 
++/// `intern` for a fallback list: an equal list is leaked once, however many `editor.fontFamily` values or cache clears produce it.
 +fn intern_fallbacks(fallbacks: FontFallbacks) -> &'static FontFallbacks {
-+    static LISTS: LazyLock<Mutex<std::collections::HashSet<&'static FontFallbacks>>> = LazyLock::new(Default::default);
++    static LISTS: LazyLock<Mutex<Vec<&'static FontFallbacks>>> = LazyLock::new(Default::default);
 +    let mut lists = LISTS.lock().unwrap();
-+    if let Some(existing) = lists.get(&fallbacks) {
-+        return existing;
++    if let Some(interned) = lists.iter().find(|interned| interned.fallback_list() == fallbacks.fallback_list()) {
++        return interned;
 +    }
-+    let interned = Box::leak(Box::new(fallbacks));
-+    lists.insert(interned);
++    let interned: &'static FontFallbacks = Box::leak(Box::new(fallbacks));
++    lists.push(interned);
 +    interned
 +}
 +
  fn intern(family: &str) -> &'static str {
      static FAMILIES: LazyLock<Mutex<Vec<&'static str>>> = LazyLock::new(Default::default);
+     let mut families = FAMILIES.lock().unwrap();
+diff --git a/native/crates/app/src/workbench/editor_view/font_info/tests.rs b/native/crates/app/src/workbench/editor_view/font_info/tests.rs
+index eba7aa84b53..9f3329fe7ee 100644
 --- a/native/crates/app/src/workbench/editor_view/font_info/tests.rs
 +++ b/native/crates/app/src/workbench/editor_view/font_info/tests.rs
-@@ -6,5 +6,5 @@
+@@ -5,7 +5,7 @@ use super::*;
+ #[test]
  fn the_line_height_follows_the_font_size_like_upstream() {
      let golden = if cfg!(target_os = "macos") { 1.5 } else { 1.35 };
 -    assert_eq!(bare_font_info(EDITOR_FONT, gpui::FontWeight::NORMAL, 12., 0., 1.), EditorFont { family: EDITOR_FONT, weight: gpui::FontWeight::NORMAL, size: 12., line_height: (12. * golden as f32).round() });
 +    assert_eq!(bare_font_info(EDITOR_FONT, gpui::FontWeight::NORMAL, 12., 0., 1.), EditorFont { family: EDITOR_FONT, fallbacks: None, weight: gpui::FontWeight::NORMAL, size: 12., line_height: (12. * golden as f32).round() });
      assert_eq!(bare_font_info(EDITOR_FONT, gpui::FontWeight::NORMAL, 13.5, 1.6, 1.).line_height, 22.);
      assert_eq!(bare_font_info(EDITOR_FONT, gpui::FontWeight::NORMAL, 12., 30., 1.).line_height, 30.);
-@@ -117,7 +117,34 @@
+     assert_eq!(bare_font_info(EDITOR_FONT, gpui::FontWeight::NORMAL, 6., 1., 1.).line_height, 8.);
+@@ -107,8 +107,61 @@ fn the_code_editor_draws_with_the_configured_font(cx: &mut gpui::TestAppContext)
+         let metrics = workbench.editor_metrics(workbench.editors.active().unwrap(), window);
          assert_eq!((metrics.font_size, metrics.line_height, metrics.font_weight), (13.5, 24., gpui::FontWeight(300.)));
          assert!(MONOSPACE_FAMILIES.contains(&metrics.font_family) || metrics.font_family == EDITOR_FONT, "{}", metrics.font_family);
 -        assert_eq!(workbench.global_editor_font(window), EditorFont { family: metrics.font_family, weight: gpui::FontWeight::BOLD, size: 13.5, line_height: golden });
@@ -217,76 +246,121 @@
      std::fs::remove_dir_all(dir).unwrap();
  }
 +
-+#[cfg(target_os = "macos")]
-+#[test]
-+fn changing_only_the_fallback_updates_the_editor_layout() {
-+    let mut app = gpui::TestAppContext::build_with_text_system(gpui::TestDispatcher::new(0), None, gpui_platform::current_text_system());
-+    let text = "A한글B";
-+    let (workbench, cx, _, _) = crate::workbench::goto_symbol::tests::open(&mut app, "editor-fallback", text);
-+    let mut previous = None;
-+    for fallback in ["AppleGothic", "Apple SD Gothic Neo"] {
-+        workbench.update_in(cx, |workbench, window, cx| {
-+            workbench.update_setting("editor.fontFamily", serde_json::json!(format!("Menlo, '{fallback}'")));
-+            window.refresh();
-+            cx.notify();
-+        });
-+        cx.run_until_parked();
-+        workbench.update_in(cx, |workbench, window, _| {
-+            let editor = workbench.editors.active().unwrap();
-+            let metrics = workbench.editor_metrics(editor, window);
-+            let fallbacks = gpui::FontFallbacks::from_fonts(vec![fallback.to_owned()]);
-+            let run = gpui::TextStyle { font_family: "Menlo".into(), font_fallbacks: Some(fallbacks), ..Default::default() }.to_run(text.len());
-+            let line = window.text_system().shape_line(text.into(), gpui::px(metrics.font_size), &[run], None);
-+            let x = editor.line_layout(0).x(3) * metrics.char_width;
-+            assert_ne!(previous.replace(x), Some(x));
-+            assert!((x - f32::from(line.x_for_index("A한글".len()))).abs() < 0.01);
-+        });
-+    }
++/// rscode#1422: `editor.fontFamily`'s installed families after the first reach the editor's font as GPUI fallbacks, and
++/// the element styles carry them.
++#[gpui::test]
++fn the_editor_font_keeps_the_fallback_families_of_the_setting(cx: &mut gpui::TestAppContext) {
++    let app_root = std::path::Path::new(env!("VSCODE_SRC")).to_path_buf();
++    let themes = exthost::scan::scan_extension(&app_root.join("extensions/theme-defaults"), true).unwrap();
++    let theme = crate::theme::load_theme(&[themes], "Dark Modern").unwrap();
++    let dir = std::env::temp_dir().join(format!("code-gpui-editor-fallbacks-{}", std::process::id()));
++    let _ = std::fs::remove_dir_all(&dir);
++    std::fs::create_dir_all(dir.join("User")).unwrap();
++    std::fs::write(dir.join("User/settings.json"), "{}").unwrap();
++    std::fs::write(dir.join("a.txt"), "a\n").unwrap();
++    let settings = config::service::Settings::load(config::registry::Registry::with_extensions(&[]), dir.join("User"), None);
++    let settings = std::sync::Arc::new(std::sync::Mutex::new(settings));
++    let host = crate::host_sync::HostSync::new(std::sync::mpsc::channel().0);
++    let (workbench, cx) = cx.add_window_view(|window, cx| {
++        let mut workbench = Workbench::new(theme, app_root, None, crate::languages::Languages::new(&[]), settings, host, cx);
++        workbench.open_file(dir.join("a.txt"), true, window, cx);
++        workbench
++    });
++    cx.run_until_parked();
++    workbench.update_in(cx, |workbench, window, _| {
++        // Two installed families of this machine, whatever fonts it has.
++        let mut installed: Vec<String> = Vec::new();
++        for name in window.text_system().all_font_names() {
++            if installed.len() < 2 && installed_family(window, &name).is_some_and(|family| !installed.iter().any(|known| known.eq_ignore_ascii_case(&family))) {
++                installed.push(installed_family(window, &name).unwrap());
++            }
++        }
++        let [first, second] = installed.as_slice() else { return };
++        workbench.update_setting("editor.fontFamily", serde_json::json!(format!("'{first}', '{second}'")));
++        let font = workbench.global_editor_font(window);
++        let fallbacks = font.fallbacks.expect("the second family of the list is a fallback").fallback_list();
++        assert_eq!(font.family, intern(first));
++        assert!(fallbacks.iter().any(|family| family.eq_ignore_ascii_case(second)), "{fallbacks:?}");
++        let editor_font = workbench.editor_font(workbench.editors.active().unwrap(), window);
++        assert_eq!(editor_font.fallbacks, font.fallbacks);
++        assert_eq!(workbench.editor_metrics(workbench.editors.active().unwrap(), window).font_fallbacks, font.fallbacks);
++    });
++    std::fs::remove_dir_all(dir).unwrap();
 +}
++
++/// The element's text style takes the fallbacks (`Styled` has no setter of its own).
++#[test]
++fn the_fallbacks_style_an_element() {
++    let fallbacks: &'static FontFallbacks = intern_fallbacks(FontFallbacks::from_fonts(vec!["Symbols Nerd Font Mono".to_owned()]));
++    assert!(std::ptr::eq(fallbacks, intern_fallbacks(FontFallbacks::from_fonts(vec!["Symbols Nerd Font Mono".to_owned()]))), "an equal list is interned once");
++    let mut styled = gpui::div().font_fallbacks(Some(fallbacks));
++    assert_eq!(styled.text_style().font_fallbacks.as_ref(), Some(fallbacks));
++    let mut plain = gpui::div().font_fallbacks(None);
++    assert_eq!(plain.text_style().font_fallbacks, None);
++}
+diff --git a/native/crates/app/src/workbench/editor_view/injected_text_view.rs b/native/crates/app/src/workbench/editor_view/injected_text_view.rs
+index 0accd279ebb..1651730d74c 100644
 --- a/native/crates/app/src/workbench/editor_view/injected_text_view.rs
 +++ b/native/crates/app/src/workbench/editor_view/injected_text_view.rs
-@@ -16,4 +16,5 @@
+@@ -15,6 +15,7 @@ use crate::editor::{OpenEditor, expand_tabs, graphemes, is_rtl_char, line_overfl
+ pub(super) fn editor_font_key(metrics: &EditorMetrics) -> u64 {
      let mut hasher = DefaultHasher::new();
      metrics.font_family.hash(&mut hasher);
-+    metrics.font_fallbacks.map(std::ptr::from_ref).hash(&mut hasher);
++    metrics.font_fallbacks.map(|fallbacks| fallbacks.fallback_list()).hash(&mut hasher);
      metrics.font_weight.0.to_bits().hash(&mut hasher);
      metrics.font_size.to_bits().hash(&mut hasher);
-@@ -201,5 +202,5 @@
+     metrics.char_width.to_bits().hash(&mut hasher);
+@@ -200,7 +201,7 @@ pub(super) fn measure_line_text_x(
+     if char_count == 0 || metrics.char_width <= 0. {
          return Rc::from(vec![0.; char_count + 1]);
      }
 -    let base_font = Font { weight: metrics.font_weight, ..font(metrics.font_family) };
 +    let base_font = Font { weight: metrics.font_weight, fallbacks: metrics.font_fallbacks.cloned(), ..font(metrics.font_family) };
      let font_size = px(metrics.font_size);
      let mut text_x = vec![0.0f32; char_count + 1];
+ 
+diff --git a/native/crates/app/src/workbench/editor_view/merge_editor_view.rs b/native/crates/app/src/workbench/editor_view/merge_editor_view.rs
+index ebb1d295d47..d6e60ee987d 100644
 --- a/native/crates/app/src/workbench/editor_view/merge_editor_view.rs
 +++ b/native/crates/app/src/workbench/editor_view/merge_editor_view.rs
-@@ -11,4 +11,5 @@
-
+@@ -10,6 +10,7 @@ use gpui::{Context, Div, MouseButton, Rgba, ScrollEvent, StyledText, Window, div
+ use serde_json::{Value, json};
+ 
  use super::diff_editor_view::{char_ranges_with, diagonal_fill};
 +use super::font_info::EditorFontStyled as _;
  use super::{EditorMetrics, Workbench};
  use crate::commands::Outcome;
-@@ -1155,4 +1156,5 @@
+ use crate::diff_editor::{Side, ZoneSide};
+@@ -1154,6 +1155,7 @@ impl Workbench {
+             .relative()
              .overflow_hidden()
              .font_family(metrics.font_family)
 +            .font_fallbacks(metrics.font_fallbacks)
              .font_weight(metrics.font_weight)
              .text_size(px(metrics.font_size))
+             .line_height(px(line_height))
+diff --git a/native/crates/app/src/workbench/editor_view/multi_diff_editor_view.rs b/native/crates/app/src/workbench/editor_view/multi_diff_editor_view.rs
+index 963f49d3f2e..914fdb46b25 100644
 --- a/native/crates/app/src/workbench/editor_view/multi_diff_editor_view.rs
 +++ b/native/crates/app/src/workbench/editor_view/multi_diff_editor_view.rs
-@@ -14,4 +14,5 @@
+@@ -13,6 +13,7 @@ use serde_json::{Value, json};
+ 
  use super::diff_editor_view::{char_ranges_with, diagonal_fill};
  use super::diff_gutter::{GutterItem, HunkAction, hunk_context};
 +use super::font_info::EditorFontStyled as _;
  use super::unchanged_regions_view::{BAR_BOX, bar_cursor};
  use crate::diff_editor::unchanged_regions::{RevealPreference, UnchangedDrag};
-@@ -1413,4 +1414,5 @@
+ use super::{EditorMetrics, Workbench};
+@@ -1412,6 +1413,7 @@ impl Workbench {
+             None => self.editors.active_tab().expect("drawn for the active tab").document().uri(),
          };
          let content_menu = self.multi_diff_floating_menu(&toolbar_context, resource, window, cx);
 +        let font = self.global_editor_font(window);
          div()
              .id("multi-diff-editor")
-@@ -1421,5 +1423,6 @@
+             .flex_1()
+@@ -1420,7 +1422,8 @@ impl Workbench {
+             .relative()
              .overflow_hidden()
              .bg(self.color("multiDiffEditor.background"))
 -            .font_family(self.global_editor_font(window).family)
@@ -294,22 +368,17 @@
 +            .font_fallbacks(font.fallbacks)
              .child(measure)
              .children(editors)
+             .children(rows)
+diff --git a/native/crates/app/src/workbench/markdown_view.rs b/native/crates/app/src/workbench/markdown_view.rs
+index 6ed2ffb3423..d303ec89c49 100644
 --- a/native/crates/app/src/workbench/markdown_view.rs
 +++ b/native/crates/app/src/workbench/markdown_view.rs
-@@ -8,5 +8,5 @@
-
- use super::Workbench;
--use super::editor_view::font_info::EditorFont;
-+use super::editor_view::font_info::{EditorFont, EditorFontStyled as _};
- use super::text_selection::{TextSurface, text_rows};
- use crate::markdown::{Block, HtmlStyle, Inline};
-@@ -119,7 +119,7 @@
+@@ -118,7 +118,7 @@ impl Workbench {
+         };
          let tokens = crate::syntax::Tokenization::new(self.languages.grammars.grammar(&language));
          let lines: Vec<String> = text.split('\n').map(str::to_owned).collect();
 -        let font = style.code_font.unwrap_or(EditorFont { family: EDITOR_FONT, weight: gpui::FontWeight::NORMAL, size: EDITOR_FONT_SIZE, line_height: crate::editor::LINE_HEIGHT });
 +        let font = style.code_font.unwrap_or(EditorFont { family: EDITOR_FONT, fallbacks: None, weight: gpui::FontWeight::NORMAL, size: EDITOR_FONT_SIZE, line_height: crate::editor::LINE_HEIGHT });
          let line_height = font.line_height;
--        let mut code = div().flex().flex_col().font_family(font.family).font_weight(font.weight).text_size(px(font.size)).line_height(px(line_height));
-+        let mut code = div().flex().flex_col().font_family(font.family).font_fallbacks(font.fallbacks).font_weight(font.weight).text_size(px(font.size)).line_height(px(line_height));
+         let mut code = div().flex().flex_col().font_family(font.family).font_weight(font.weight).text_size(px(font.size)).line_height(px(line_height));
          for index in 0..lines.len() {
-             let separator = if index == 0 { "\n\n" } else { "\n" };

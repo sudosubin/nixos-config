@@ -1,15 +1,20 @@
+diff --git a/native/crates/app/src/workbench.rs b/native/crates/app/src/workbench.rs
+index 84501a316ba..be402b01bcd 100644
 --- a/native/crates/app/src/workbench.rs
 +++ b/native/crates/app/src/workbench.rs
-@@ -2400,5 +2400,5 @@
+@@ -2440,7 +2440,7 @@ impl Workbench {
+             Some(_) => (self.color("statusBar.foreground"), self.color("statusBar.background")),
              None => (self.color("statusBar.noFolderForeground"), self.color("statusBar.noFolderBackground")),
          };
 -        let matches_shell = self.status_bar_matches_shell(background, window.is_window_active());
 +        let matches_shell = self.status_bar_matches_shell(background);
          let duration = std::time::Duration::from_millis(150);
          let (background, moving) = transition::follow(&self.status_bar_background, transition::rgba_values(background), duration, transition::ease_out, !self.is_motion_reduced());
-@@ -2469,8 +2469,7 @@
+         let background = transition::values_rgba(background);
+@@ -2509,10 +2509,9 @@ impl Workbench {
+         Some(EdgeCorners { inline, block_end, radii: (f32::max(4., frame - inline), f32::max(4., frame - block_end)) })
      }
-
+ 
 -    /// statusbarPart.ts `isPaintedWithShellBackground`: the bar, made opaque over the shell, is the shell's color; compact
 -    /// density has no gap above the bar to merge with.
 -    fn status_bar_matches_shell(&self, background: Rgba, active: bool) -> bool {
@@ -19,11 +24,15 @@
 +        let shell = self.shell_background(true);
          let bytes = |color: Rgba| [color.r, color.g, color.b].map(|channel| (channel * 255.).round() as u8);
          !self.compact_density() && bytes(crate::theme::make_opaque(background, shell)) == bytes(shell)
+     }
+diff --git a/native/crates/app/src/workbench/themes/tests.rs b/native/crates/app/src/workbench/themes/tests.rs
+index a45d8b79936..707d3747ad9 100644
 --- a/native/crates/app/src/workbench/themes/tests.rs
 +++ b/native/crates/app/src/workbench/themes/tests.rs
-@@ -353,4 +353,29 @@
+@@ -352,12 +352,39 @@ fn moved(before: &(Vec<String>, Vec<String>), after: &(Vec<String>, Vec<String>)
+     format!("\n  was {gone:?}\n  now {new:?}")
  }
-
+ 
 +#[gpui::test]
 +fn status_bar_items_stay_in_place_when_the_window_loses_focus(cx: &mut TestAppContext) {
 +    let (workbench, cx, dir) = laid_out_workbench(cx);
@@ -51,17 +60,34 @@
 +
  // Upstream's parts keep their size and place across non-high-contrast themes: a border color a theme leaves
  // undefined still lays out, or is drawn as an outline that takes no space (workbench/browser/media/part.css).
-@@ -359,4 +384,6 @@
+ #[gpui::test]
+ fn switching_the_color_theme_moves_nothing(cx: &mut TestAppContext) {
      use super::SettingTarget;
      let (workbench, cx, dir) = laid_out_workbench(cx);
 +    let matches_shell = |workbench: &Workbench, _: &gpui::App| workbench.status_bar_matches_shell(workbench.color("statusBar.background"));
 +    let dark_modern_matches = workbench.read_with(cx, matches_shell);
      let dark_modern = drawn_layout(cx);
      assert!(dark_modern.1.len() > 50, "{:?}", dark_modern.1);
-@@ -369,5 +396,5 @@
+     let status_bar_top = workbench.update_in(cx, |workbench, window, _| window.viewport_size().height - gpui::px(workbench.status_bar_height()));
+@@ -368,7 +395,7 @@ fn switching_the_color_theme_moves_nothing(cx: &mut TestAppContext) {
+         workbench.update(cx, |workbench, cx| workbench.set_color_theme(theme, SettingTarget::Preview, cx));
          cx.run_until_parked();
          // floatingPanels.css `.matches-shell-background` (#350004): a status bar of the shell's color centers its items in its band and the gap above it.
 -        let status_bar_moves = workbench.update_in(cx, |workbench, window, _| workbench.status_bar_matches_shell(workbench.color("statusBar.background"), window.is_window_active()));
 +        let status_bar_moves = workbench.read_with(cx, matches_shell) != dark_modern_matches;
          let diff = match status_bar_moves {
              true => moved(&dark_modern_above_status_bar, &drawn_layout_above(cx, status_bar_top)),
+             false => moved(&dark_modern, &drawn_layout(cx)),
+diff --git a/port/notes.md b/port/notes.md
+index f767f0043de..36f310b1c14 100644
+--- a/port/notes.md
++++ b/port/notes.md
+@@ -595,6 +595,8 @@ Scope (milestone 13): diagnostics, hover, completion, go to definition and peek,
+ 
+ ## Milestone 11: workbench layout and chrome
+ 
++- `workbench.rs::status_bar_matches_shell` uses the active shell color for layout in both focus states. VS Code `statusbarPart.ts::updateStyles` compares against the current shell, which can move the items when only the shell changes color.
++
+ - Notifications (`notifications.rs` model, `workbench/notifications_view.rs` views; notifications.ts, notificationsToasts.ts, notificationsCenter.ts, notificationsViewer.ts, notificationsStatus.ts, notificationsCommands.ts, notificationService.ts): toasts (3 at most, newest on top, purge after 10/12/15 s unless sticky, hovered, focused or the window is in the background; 800 ms spam protection of 3), the center (Clear All, Configure Do Not Disturb with per-source filters stored in `notifications.doNotDisturbMode` and `notifications.perSourceDoNotDisturbMode`, Configure Notifications Position, Hide), rows with expand/collapse/clear/More Actions, buttons, `command:`/`file:`/`http(s):` links, Copy Text, double-click toggle, middle-click close, a 2px progress bar; the status bar bell (`$(bell)`, `$(bell-dot)`, `$(bell-slash)`, its tooltips) and for `workbench.notifications.position: top-right` the title bar bell. Commands and context keys from notificationsCommands.ts. Not ported: toast slide animation, screen reader announcements (GPUI has neither), `notifications.toggleDoNotDisturbModeBySource` (quick pick "More..."). Tests: `cargo test -p app notification`.
+ - `$showMessage` (`main_thread_message.rs`, mainThreadMessageService.ts): non-modal as a notification with the items as buttons, the extension as source and Manage Extension; answers the picked handle, `undefined` when closed. Modal as an NSAlert sheet (`dialog.rs`), the close affordance or Cancel/OK last. No urgent sources (sign-in removed).
+ - Former `shortcut:` logs that now notify as upstream does: runCommands argument errors and failures, system-wide keybinding warnings, command failures from keybindings and menus, explorer errors (with Retry), find "No matches", and file save errors (textFileSaveErrorHandler.ts's generic message; its Retry, Save As and Revert actions are not ported).

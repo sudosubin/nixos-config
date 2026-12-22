@@ -1,0 +1,422 @@
+diff --git a/native/crates/app/src/workbench.rs b/native/crates/app/src/workbench.rs
+index 84501a316ba8..ce2f2cadeb42 100644
+--- a/native/crates/app/src/workbench.rs
++++ b/native/crates/app/src/workbench.rs
+@@ -360,6 +360,7 @@ pub struct Workbench {
+     /// The opened folder; `None` is the empty window.
+     pub folder: Option<FileTree>,
+     pub languages: Languages,
++    workbench_font: std::cell::OnceCell<gpui::Font>,
+     /// `None` draws files without icons, as `workbench.iconTheme: null` does.
+     pub file_icons: Option<FileIconTheme>,
+     /// `None` is the Default product icon theme: the codicons.
+@@ -697,6 +698,7 @@ pub struct Workbench {
+ 
+ impl Render for Workbench {
+     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
++        self.apply_workbench_font(window);
+         // Cursors move and editors switch on many paths; every one of them renders.
+         self.root_ping.read(cx);
+         // Before anything reads a cursor: an edit through another editor of the model leaves it past the line end (rscode#909).
+@@ -867,6 +869,7 @@ impl Workbench {
+             app_root,
+             folder: workspace.map(|workspace| FileTree::new(workspace, settings.clone())),
+             languages,
++            workbench_font: Default::default(),
+             file_icons: None,
+             product_icons: None,
+             editors: EditorGroup::default(),
+diff --git a/native/crates/app/src/workbench/auxiliary_windows.rs b/native/crates/app/src/workbench/auxiliary_windows.rs
+index 15c292ab39ab..24a5222e007a 100644
+--- a/native/crates/app/src/workbench/auxiliary_windows.rs
++++ b/native/crates/app/src/workbench/auxiliary_windows.rs
+@@ -457,6 +457,7 @@ impl Workbench {
+     /// (auxiliaryEditorPart.ts `create`), and the overlays while it is the active window.
+     fn auxiliary_window_contents(&mut self, part: u32, window: &mut Window, cx: &mut Context<Self>) -> AnyElement {
+         let Some(state) = self.auxiliary_windows.windows.iter().find(|state| state.part == part) else { return div().into_any_element() };
++        self.apply_workbench_font(window);
+         state.bounds.set(window.bounds());
+         let Some(group) = self.part_active_group(part) else { return div().into_any_element() };
+         self.sync_editors(cx);
+diff --git a/native/crates/app/src/workbench/auxiliary_windows/tests.rs b/native/crates/app/src/workbench/auxiliary_windows/tests.rs
+index f697277cd479..473609f3a2ac 100644
+--- a/native/crates/app/src/workbench/auxiliary_windows/tests.rs
++++ b/native/crates/app/src/workbench/auxiliary_windows/tests.rs
+@@ -62,6 +62,35 @@ fn editor_window(workbench: &gpui::Entity<Workbench>, cx: &mut VisualTestContext
+     workbench.read_with(cx, |workbench, _| workbench.auxiliary_windows.windows.iter().find(|window| window.part == part).unwrap().handle.unwrap().into())
+ }
+ 
++#[cfg(target_os = "macos")]
++#[gpui::test]
++fn both_windows_measure_text_with_the_current_workbench_font(cx: &mut TestAppContext) {
++    use gpui::{FontFallbacks, TextStyle, px};
++
++    let mut app = TestAppContext::build_with_text_system(cx.dispatcher.clone(), cx.test_function_name(), gpui_platform::current_text_system());
++    let (_dir, workbench, cx) = workbench_with_settings("font", &["iiiiii.txt", "iiiiiii.txt"], r#"{ "window.commandCenter": false }"#, &mut app);
++    run(&workbench, "workbench.action.moveEditorToNewWindow", cx);
++    let windows = [cx.update(|window, _| window.window_handle()), editor_window(&workbench, cx)];
++    let custom = TextStyle { font_family: "Menlo".into(), font_fallbacks: Some(FontFallbacks::from_fonts(vec!["Zapf Dingbats".into()])), ..Default::default() };
++    for (setting, expected) in [("Menlo, Zapf Dingbats", custom), ("", TextStyle::default())] {
++        let request = serde_json::json!({ "target": 2, "key": "workbench.fontFamily", "value": setting });
++        workbench.update(cx, |workbench, cx| workbench.update_configuration(&request, cx).unwrap());
++        cx.run_until_parked();
++        for window in windows {
++            let mut view = VisualTestContext::from_window(window, cx);
++            view.update(|window, _| assert_eq!(window.text_style().font(), expected.font()));
++            if cfg!(debug_assertions) {
++                let title = view.window_title().unwrap();
++                let run = expected.to_run(title.len());
++                let width = view.update(|window, _| window.text_system().shape_line(title.into(), px(12.), &[run], None).width);
++                let drawn = view.debug_bounds("window-title").unwrap().size.width;
++                assert!((drawn - width).abs() <= px(1.), "{setting}: title measured {drawn:?}, expected {width:?}");
++            }
++        }
++    }
++    app.quit();
++}
++
+ #[gpui::test]
+ fn move_editor_into_new_window_opens_a_part_with_the_editor(cx: &mut TestAppContext) {
+     let (_dir, workbench, cx) = workbench_with("move", &["a.txt", "b.txt"], cx);
+diff --git a/native/crates/app/src/workbench/configuration.rs b/native/crates/app/src/workbench/configuration.rs
+index 3774d6add30f..2539fcc809f7 100644
+--- a/native/crates/app/src/workbench/configuration.rs
++++ b/native/crates/app/src/workbench/configuration.rs
+@@ -233,6 +233,9 @@ impl Workbench {
+         if affects(change, super::named_layouts::ENABLED_SETTING) {
+             self.named_layouts_enablement_changed(cx);
+         }
++        if affects(change, "workbench.fontFamily") {
++            self.workbench_font.take();
++        }
+         if affects(change, "workbench.iconTheme") {
+             self.restore_file_icon_theme();
+         }
+diff --git a/native/crates/app/src/workbench/editor_view/font_info.rs b/native/crates/app/src/workbench/editor_view/font_info.rs
+index c790befc1789..d7afe64bc668 100644
+--- a/native/crates/app/src/workbench/editor_view/font_info.rs
++++ b/native/crates/app/src/workbench/editor_view/font_info.rs
+@@ -27,6 +27,26 @@ pub(in crate::workbench) struct EditorFont {
+ }
+ 
+ impl Workbench {
++    pub(in crate::workbench) fn apply_workbench_font(&self, window: &mut Window) {
++        #[cfg(target_os = "linux")]
++        if LINUX_FONTS.get().is_none() {
++            return;
++        }
++        let font = self.workbench_font.get_or_init(|| {
++            let installed = |name: &str| installed_family(window, name);
++            let fallback = |name: &str| {
++                // Core Text accepts cascade names even when the face lacks the 'm' required of a primary.
++                if cfg!(target_os = "macos") {
++                    Some(name.to_owned())
++                } else {
++                    canonical_name(name, linux_font_names()).map(str::to_owned).or_else(|| installed(name))
++                }
++            };
++            ui_font(self.setting("workbench.fontFamily").as_str().unwrap_or_default(), installed, fallback)
++        });
++        window.set_default_font(font.clone());
++    }
++
+     /// fontInfoFromSettings.ts `createBareFontInfoFromValidatedSettings` of `editor`'s options, with the editor zoom.
+     pub(in crate::workbench) fn editor_font(&self, editor: &OpenEditor, window: &Window) -> EditorFont {
+         let family = resolve_family(&self.editor_option(editor, &FONT_FAMILY), window);
+@@ -138,15 +158,9 @@ pub(crate) fn warm_linux_monospace(cx: &mut gpui::App) {
+         }).await;
+         cx.update(|cx| {
+             if LINUX_FONTS.set(fonts).is_ok() {
+-                let mut editors = RESOLVED.lock().unwrap();
+-                let mut terminals = RESOLVED_WITH_FALLBACKS.lock().unwrap();
+-                if !editors.is_empty() || !terminals.is_empty() {
+-                    editors.clear();
+-                    terminals.clear();
+-                    drop(terminals);
+-                    drop(editors);
+-                    cx.refresh_windows();
+-                }
++                RESOLVED.lock().unwrap().clear();
++                RESOLVED_WITH_FALLBACKS.lock().unwrap().clear();
++                cx.refresh_windows();
+             }
+         });
+     })
+@@ -187,8 +201,20 @@ fn monospace_families() -> &'static [&'static str] {
+ /// terminalConfigurationService.ts getFont appends monospace. A generic name contributes only its
+ /// first installed face, once, at its first position. Editors stop after the first hit.
+ fn installed_families<'a>(list: &'a str, monospace: &'a [&'a str], installed: impl Fn(&str) -> Option<String> + 'a) -> impl Iterator<Item = String> + 'a {
++    family_list(list.split(',').chain(["monospace"]), monospace, installed)
++}
++
++fn ui_font(list: &str, installed: impl Fn(&str) -> Option<String>, fallback: impl Fn(&str) -> Option<String>) -> gpui::Font {
++    let system = ["system-ui", "-apple-system", "BlinkMacSystemFont", "sans-serif"];
++    let names = list.split(',').take_while(|name| !system.iter().any(|alias| name.trim().eq_ignore_ascii_case(alias)));
++    let mut primary = family_list(names.clone(), monospace_families(), installed).next().map(font).unwrap_or_default();
++    primary.fallbacks = unique_fallbacks(&primary.family, family_list(names, monospace_families(), fallback));
++    primary
++}
++
++fn family_list<'a>(names: impl Iterator<Item = &'a str> + 'a, monospace: &'a [&'a str], installed: impl Fn(&str) -> Option<String> + 'a) -> impl Iterator<Item = String> + 'a {
+     let mut tried_monospace = false;
+-    list.split(',').chain(["monospace"]).filter_map(move |name| {
++    names.filter_map(move |name| {
+         let name = name.trim().trim_matches(['"', '\'']).trim();
+         if name.eq_ignore_ascii_case("monospace") {
+             if tried_monospace {
+@@ -276,18 +302,22 @@ fn resolve_families(list: &str, monospace: &[&str], installed: impl Fn(&str) ->
+     // CosmicTextSystem::font_id requires the primary face to contain 'm'. Its load_family
+     // accepts icon-only fallbacks, including ones listed before the first usable text face.
+     let fallback = |name: &str| canonical_name(name, names).map(str::to_owned).or_else(|| installed(name));
++    let fallbacks = if names.is_empty() {
++        unique_fallbacks(primary, families)
++    } else {
++        unique_fallbacks(primary, installed_families(list, monospace, fallback))
++    };
++    (primary, fallbacks)
++}
++
++fn unique_fallbacks(primary: &str, families: impl Iterator<Item = String>) -> Option<FontFallbacks> {
+     let mut fallbacks: Vec<String> = Vec::new();
+-    let add = |family: String| {
++    for family in families {
+         if !family.eq_ignore_ascii_case(primary) && !fallbacks.iter().any(|existing| existing.eq_ignore_ascii_case(&family)) {
+             fallbacks.push(family);
+         }
+-    };
+-    if names.is_empty() {
+-        families.for_each(add);
+-    } else {
+-        installed_families(list, monospace, fallback).for_each(add);
+     }
+-    (primary, (!fallbacks.is_empty()).then(|| FontFallbacks::from_fonts(fallbacks)))
++    (!fallbacks.is_empty()).then(|| FontFallbacks::from_fonts(fallbacks))
+ }
+ 
+ fn intern(family: &str) -> &'static str {
+diff --git a/native/crates/app/src/workbench/editor_view/font_info/tests.rs b/native/crates/app/src/workbench/editor_view/font_info/tests.rs
+index eba7aa84b53b..e7226dafcdba 100644
+--- a/native/crates/app/src/workbench/editor_view/font_info/tests.rs
++++ b/native/crates/app/src/workbench/editor_view/font_info/tests.rs
+@@ -21,6 +21,19 @@ fn a_font_family_list_is_split_like_css() {
+     assert_eq!(families, ["JetBrains Mono", "Fira Code", "A"]);
+ }
+ 
++#[test]
++fn workbench_fonts_only_use_the_requested_families() {
++    let installed = |name: &str| (name != "Missing").then(|| name.to_owned());
++    let primary = |name: &str| installed(name).filter(|family| family != "Symbols");
++    assert_eq!(ui_font("Missing, system-ui, Inter", primary, installed), gpui::Font::default());
++    let symbols = ui_font("Symbols, system-ui", primary, installed);
++    assert_eq!(symbols.family, gpui::Font::default().family);
++    assert_eq!(symbols.fallbacks.unwrap().fallback_list(), ["Symbols"]);
++    let font = ui_font("Missing, Symbols, Inter, 'Noto Sans KR', Symbols, sans-serif", primary, installed);
++    assert_eq!(font.family.as_ref(), "Inter");
++    assert_eq!(font.fallbacks.unwrap().fallback_list(), ["Symbols", "Noto Sans KR"]);
++}
++
+ /// rscode#269: a Linux installation without Droid Sans Mono should still use a monospace font.
+ #[test]
+ fn monospace_takes_the_first_installed_family_else_menlo() {
+diff --git a/native/crates/config/port-settings.json b/native/crates/config/port-settings.json
+index 40267a73b6db..c9208b6d77b6 100644
+--- a/native/crates/config/port-settings.json
++++ b/native/crates/config/port-settings.json
+@@ -50,5 +50,13 @@
+     "description": "RSCode: the look of the Dock icon. It follows the system's light or dark appearance; Finder and Launchpad keep the default icon.",
+     "section": { "id": "window", "title": "Window", "order": 8 },
+     "restricted": false
++  },
++  "workbench.fontFamily": {
++    "type": "string",
++    "default": "",
++    "scope": 4,
++    "description": "RSCode: comma-separated font families for workbench labels. Leave empty to use the system font.",
++    "section": { "id": "workbench", "order": 7.1 },
++    "restricted": false
+   }
+ }
+diff --git a/native/vendor/gpui-fast/crates/gpui/src/fast/tests/retained.rs b/native/vendor/gpui-fast/crates/gpui/src/fast/tests/retained.rs
+index b5cd3ac227d7..6eb1a9ed18d5 100644
+--- a/native/vendor/gpui-fast/crates/gpui/src/fast/tests/retained.rs
++++ b/native/vendor/gpui-fast/crates/gpui/src/fast/tests/retained.rs
+@@ -436,7 +436,7 @@ struct WithPopover {
+ 
+ impl Render for WithPopover {
+     fn render(&mut self, _: &mut Window, _: &mut Context<Self>) -> impl IntoElement {
+-        div().child(
++        div().font_family("Popover").child(
+             self.row
+                 .clone()
+                 .cached(StyleRefinement::default().w(px(100.)).h(px(20.))),
+@@ -444,6 +444,31 @@ impl Render for WithPopover {
+     }
+ }
+ 
++#[test]
++fn reusing_a_popover_preserves_the_current_window_font() {
++    let mut cx = TestAppContext::single();
++    let builds = Rc::new(Cell::new(0));
++    let window = cx.add_window(|window, cx| {
++        window.set_default_font(crate::font("Old"));
++        WithPopover {
++            row: cx.new(|_| PopoverRow {
++                builds: builds.clone(),
++            }),
++        }
++    });
++
++    for family in ["Old", "New", "New"] {
++        window.update(&mut cx, |_, _, cx| cx.notify()).unwrap();
++        cx.update_window(window.into(), |_, window, cx| {
++            window.set_default_font(crate::font(family));
++            window.draw(cx).clear(cx);
++            assert_eq!(builds.get(), 1, "the cached popover must be reused");
++            assert_eq!(window.text_style().font_family.as_ref(), family);
++        })
++        .unwrap();
++    }
++}
++
+ /// Something a cached view draws deferred, such as a popover, is prepainted
+ /// and painted after the view, but is part of what the view drew: the pointer
+ /// moving over it changes how the view looks.
+diff --git a/native/vendor/gpui-fast/crates/gpui/src/fast/tests/text_shaping.rs b/native/vendor/gpui-fast/crates/gpui/src/fast/tests/text_shaping.rs
+index c75e34a08e0a..245f3a04bebe 100644
+--- a/native/vendor/gpui-fast/crates/gpui/src/fast/tests/text_shaping.rs
++++ b/native/vendor/gpui-fast/crates/gpui/src/fast/tests/text_shaping.rs
+@@ -59,16 +59,21 @@ fn text_style_stack_resolves_as_refining_does() {
+     let mut copy = TextStyleStack::default();
+     copy.push(refinement(20.));
+     assert_eq!(*copy.resolve(), refined(&[refinement(20.)]));
+-    copy.clone_from(&stack);
++    copy.restore_deferred(&stack);
+     assert_eq!(*copy.resolve(), *stack.resolve());
+     copy.pop();
+     assert_eq!(
+         *copy.resolve(),
+         refined(&[refinement(10.), refinement(12.)])
+     );
++    copy.pop();
++    assert_eq!(*copy.resolve(), refined(&[refinement(10.)]));
+ 
++    let saved = stack.clone();
+     stack.clear();
+     assert_eq!(*stack.resolve(), TextStyle::default());
++    stack.restore_deferred(&saved);
++    assert!(std::rc::Rc::ptr_eq(&stack.resolve(), &saved.resolve()));
+ }
+ 
+ #[test]
+diff --git a/native/vendor/gpui-fast/crates/gpui/src/fast/text_style.rs b/native/vendor/gpui-fast/crates/gpui/src/fast/text_style.rs
+index 0fb68ade0350..7086263bf3fe 100644
+--- a/native/vendor/gpui-fast/crates/gpui/src/fast/text_style.rs
++++ b/native/vendor/gpui-fast/crates/gpui/src/fast/text_style.rs
+@@ -1,6 +1,6 @@
+ //! The window's text style stack, which remembers the styles it resolves.
+ 
+-use crate::{TextAlign, TextStyle, TextStyleRefinement, Window};
++use crate::{Font, TextAlign, TextStyle, TextStyleRefinement, Window};
+ use refineable::Refineable;
+ use std::{cell::RefCell, rc::Rc};
+ 
+@@ -12,6 +12,7 @@ use std::{cell::RefCell, rc::Rc};
+ /// copy of its own. Elements under the same refinements, like the cells of a
+ /// table, all ask for the same style, so the style resolved at each depth is
+ /// kept until the stack changes there, and handed out as an `Rc`.
++#[derive(Clone)]
+ pub(crate) struct TextStyleStack {
+     refinements: Vec<TextStyleRefinement>,
+     /// `resolved[i]`, when known, is the default text style refined by the
+@@ -29,23 +30,25 @@ impl Default for TextStyleStack {
+     }
+ }
+ 
+-impl Clone for TextStyleStack {
+-    fn clone(&self) -> Self {
+-        Self {
+-            refinements: self.refinements.clone(),
+-            resolved: self.resolved.clone(),
++impl TextStyleStack {
++    /// A reused draw may inherit an older base font than the window now has.
++    pub(crate) fn restore_deferred(&mut self, saved: &Self) {
++        self.refinements.clone_from(&saved.refinements);
++        let styles = self.resolved.get_mut();
++        let old = saved.resolved.borrow();
++        let same_base = match (&styles[0], &old[0]) {
++            (Some(a), Some(b)) => Rc::ptr_eq(a, b),
++            (None, None) => true,
++            _ => false,
++        };
++        if same_base {
++            styles.clone_from(&old);
++        } else {
++            styles.truncate(1);
++            styles.resize(old.len(), None);
+         }
+     }
+ 
+-    fn clone_from(&mut self, source: &Self) {
+-        self.refinements.clone_from(&source.refinements);
+-        self.resolved
+-            .get_mut()
+-            .clone_from(&source.resolved.borrow());
+-    }
+-}
+-
+-impl TextStyleStack {
+     pub(crate) fn push(&mut self, refinement: TextStyleRefinement) {
+         self.refinements.push(refinement);
+         self.resolved.get_mut().push(None);
+@@ -106,6 +109,25 @@ impl TextStyleStack {
+     }
+ }
+ 
++impl Window {
++    /// Set the base font for both drawing and measurements outside the element tree.
++    pub fn set_default_font(&mut self, font: Font) {
++        let styles = self.text_style_stack.resolved.get_mut();
++        if styles[0].as_ref().is_some_and(|style| style.font() == font) {
++            return;
++        }
++        styles[0] = Some(Rc::new(TextStyle {
++            font_family: font.family,
++            font_features: font.features,
++            font_fallbacks: font.fallbacks,
++            font_weight: font.weight,
++            font_style: font.style,
++            ..TextStyle::default()
++        }));
++        styles[1..].fill(None);
++    }
++}
++
+ /// The text style in effect, as [`Window::text_style`] returns it, without
+ /// copying it.
+ #[inline]
+diff --git a/native/vendor/gpui-fast/crates/gpui/src/window.rs b/native/vendor/gpui-fast/crates/gpui/src/window.rs
+index a969a4e7a026..2c68521f9c97 100644
+--- a/native/vendor/gpui-fast/crates/gpui/src/window.rs
++++ b/native/vendor/gpui-fast/crates/gpui/src/window.rs
+@@ -4855,7 +4855,7 @@ impl Window {
+                     self.element_id_stack
+                         .clone_from(&deferred_draw.element_id_stack);
+                     self.text_style_stack
+-                        .clone_from(&deferred_draw.text_style_stack);
++                        .restore_deferred(&deferred_draw.text_style_stack);
+                     (
+                         deferred_draw.element.take(),
+                         deferred_draw.parent_node,
+diff --git a/port/notes.md b/port/notes.md
+index f767f0043de9..ccf8b73dc9eb 100644
+--- a/port/notes.md
++++ b/port/notes.md
+@@ -1384,6 +1384,8 @@ The report: 3.41 GB in the window process of 1.148.0.2 after a day with two wind
+ 
+ ## Editor font settings (rscode#90)
+ 
++- RSCode adds `workbench.fontFamily` (rscode#888) to the main and auxiliary window roots. VS Code `workbench/browser/media/style.css` selects UI fonts by platform and language. An empty or unavailable list keeps GPUI's system font. A child that overrides only the primary family still inherits the UI fallbacks.
++
+ - The code editor draws with `editor.fontFamily`, `editor.fontSize` and `editor.lineHeight` (the editor's `[lang]` block, then the profile's and the `applyToAllProfiles` settings), times the editor zoom: `app/src/workbench/editor_view/font_info.rs::bare_font_info` is fontInfo.ts `BareFontInfo._create` (line height 0 is `GOLDEN_LINE_HEIGHT_RATIO` times the size, under `MINIMUM_LINE_HEIGHT` a multiplier of it, rounded, then times the zoom, truncated as `FontInfo`'s `lineHeight | 0`), and `EditorMetrics` carries the family, size and line height to the text area, the embedded editors, the diff, quick diff, merge and multi-diff editors and the reveal math of `editor/view.rs` (which read the fixed 18 px line before, wrong under a zoom too). `editor.lineHeight` is the typed option `editor_options.rs::LINE_HEIGHT` (editorOptions.ts `EditorLineHeight`, 0 to 150). Before, the profile layering was right and the editor ignored the settings: it drew Menlo 12 always.
+ - The family: a CSS font list, read as the browser does for the editor's `font-family`: each entry trimmed and unquoted, `monospace` the platform's monospace families (`font_info.rs` `MONOSPACE_FAMILIES`: Menlo on macOS, a list elsewhere, Milestone 23 "Generic `monospace` off macOS"), the first installed family wins, then the first installed of those, Menlo when none is. Resolved once per list (`font_info.rs::resolve_family`, a cache keyed by the setting's string) so a frame pays a map lookup, not a font query. Read before: Zed (one `buffer_font_family` plus `buffer_font_fallbacks` handed to the text system), WezTerm (`font_with_fallback`, the first face that has the glyph). Picked the first installed family for the whole text, as CSS does for every glyph the font has; a glyph the font lacks falls back through CoreText's cascade, not the rest of the list.
+ - Inlay hints, code lenses, color decorators, coverage, inline breakpoints and ghost text take the editor's size and family. The suggest widget takes the active editor's font, with `editor.suggestFontSize` and `editor.suggestLineHeight` (typed options in `editor_options.rs`) in place of its size and line height when not 0 (suggestWidget.ts `getLayoutInfo`, suggestWidgetRenderer.ts, suggestWidgetDetails.ts), and opens under the editor's line. The content hover (contentHoverWidget.ts `_updateFont`, its marker rows `applyFontInfo` as markerHoverParticipant.ts) and the parameter hints (parameterHintsWidget.ts `updateFont`) take the editor's size and line height, the hover's scroll keys its line height; a markdown code block under an editor widget takes the editor's font (`MarkdownStyle::code_font`, editorMarkdownCodeBlockRenderer.ts `getFontInfo`), elsewhere Menlo 12; inline `code` and the overload counter stay on `--monaco-monospace-font`. The parameter hints' `.multiple` minimum is 3.3em of the font size, not of the line height. The rename input (renameWidget.ts `_updateFont`, its label 0.8 of the size), the debug hover (debugHover.ts `applyFontInfo`, a value without children on `--monaco-monospace-font`, its tree rows 18px as debugHover.css) and the marker navigation message (gotoErrorWidget.ts `MessageWidget`) take the editor's font info; the disassembly view takes the `editor` configuration's (disassemblyView.ts `createBareFontInfoFromRawSettings`, `global_editor_font_info`), in the family an editor resolved, else Menlo. The placeholders of the comment reply editor and the interactive window's input take their editor's metrics, and the interactive input's box is one line of its editor's line height between the paddings (interactiveEditor.ts `_layoutWidgets` sizes it from the editor's content height; the port's input stays one line). Notebook cells are laid out and drawn with the `editor` configuration's line height, without a `[lang]` block (`notebook_line_height`, notebookOptions.ts), and an output's `notebook.output.lineHeight` 0 is that line height (`_computeOutputLineHeight`). The peek views' head is `ceil(lineHeight * 1.2)` (peekView.ts `_doLayout`, `peek_head_height`), their arrow stays 6px where zoneWidget.ts takes `round(lineHeight / 3)`. Squiggle borders sit under the line's box, whatever its height. The notebook's execution order and folding hint stay Menlo (the notebook reads its own font options); the terminal resolves `terminal.integrated.fontFamily`, else `editor.fontFamily`, the same way (terminalConfigurationService.ts `getFont`), its size and line height its own settings; `EDITOR_CHAR_EM` (Menlo's advance) sizes inlay hint and color decorator padding.
