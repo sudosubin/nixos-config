@@ -46,6 +46,8 @@
     };
 
     profiles.default = rec {
+      storeId = "efa7fb62";
+
       containersForce = true;
       containers = {
         "sudosubin@gmail.com" = {
