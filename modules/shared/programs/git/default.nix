@@ -10,5 +10,6 @@
   home.packages = with pkgs; [
     git-spr
     git-who
+    glab
   ];
 }

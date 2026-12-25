@@ -142,11 +142,11 @@
     "nixos-config-private-sudosubin": {
       "locked": {
         "dir": "sudosubin",
-        "lastModified": 1790495711,
-        "narHash": "sha256-732NG1mGw17tC7UxO1/vx/UKAOOvxJUSBnagnQw0BTc=",
+        "lastModified": 1798216972,
+        "narHash": "sha256-WDByvzaVHs+mor1W9yrnXlhwIc3sJLwU6//tlRDJReI=",
         "owner": "sudosubin",
         "repo": "nixos-config-private",
-        "rev": "6a266212af0fc8fef5438be9f4eb522cd948404b",
+        "rev": "b06858c527f49c30f4f7b6ad48073fe3448ac7a7",
         "type": "github"
       },
       "original": {

@@ -20,6 +20,7 @@
       core.untrackedCache = true;
       credential.helper = "";
       credential."https://github.com".helper = "!gh auth git-credential";
+      credential."https://gitlab.com".helper = "!glab auth git-credential";
       fetch = {
         all = true;
         prune = true;
