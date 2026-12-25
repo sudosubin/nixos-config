@@ -21,11 +21,12 @@ let
 
   package =
     if shouldWrapXdgRuntimeDir || cfg.stateExpireDays != null then
-      pkgs.agent-browser.overrideAttrs (oldAttrs: {
-        nativeBuildInputs = (oldAttrs.nativeBuildInputs or [ ]) ++ [ pkgs.makeWrapper ];
+      pkgs.symlinkJoin {
+        inherit (pkgs.agent-browser) name meta;
+        paths = [ pkgs.agent-browser ];
+        nativeBuildInputs = [ pkgs.makeWrapper ];
 
-        postInstall = ''
-          ${oldAttrs.postInstall or ""}
+        postBuild = ''
           wrapProgram $out/bin/agent-browser \
             ${lib.concatStringsSep " \\\n  " (
               (lib.optional (
@@ -34,7 +35,7 @@ let
               ++ (lib.optional shouldWrapXdgRuntimeDir "--run '${xdgRuntimeDirCommand}'")
             )}
         '';
-      })
+      }
     else
       pkgs.agent-browser;
 

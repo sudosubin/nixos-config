@@ -21,6 +21,8 @@ stdenvNoCC.mkDerivation (finalAttrs: {
     runHook postInstall
   '';
 
+  passthru.updateScript = ./update.sh;
+
   meta = {
     description = "Nanum Square Round font";
     homepage = "https://hangeul.naver.com/font";

@@ -18,7 +18,7 @@ let
   overlay = final: prev:
     let
       localPackages = {
-        $(for dir in "$PACKAGES_DIR"/*/default.nix "$PACKAGES_DIR"/pi-extensions/*/default.nix "$PACKAGES_DIR"/firefox-addons/*/default.nix "$PACKAGES_DIR"/python/sqlit-provider-*/default.nix; do
+        $(for dir in "$PACKAGES_DIR"/*/default.nix "$PACKAGES_DIR"/pi-extensions/*/default.nix "$PACKAGES_DIR"/firefox-addons/*/default.nix "$PACKAGES_DIR"/fonts/*/default.nix "$PACKAGES_DIR"/python/sqlit-provider-*/default.nix; do
           [ -f "$dir" ] || continue
           pkg="${dir#"$PACKAGES_DIR"/}"
           pkg="${pkg%/default.nix}"

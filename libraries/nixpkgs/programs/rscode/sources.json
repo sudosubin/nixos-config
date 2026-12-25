@@ -1,0 +1,101 @@
+{
+  "aarch64-darwin": {
+    "tsrs": {
+      "url": "https://registry.npmjs.org/@tsrs/darwin-arm64/-/darwin-arm64-7.1.0.tgz",
+      "hash": "sha512-n+Wyajwi6dKXjlyUS7Qh3LVUbJTgUEi1y6C+/s0hMt+zzq/E5F0gtqC8WhUHbxhJeYFR7XFD3TzZVO/hC6n3Qg=="
+    },
+    "extensions": [
+      {
+        "name": "ms-vscode.js-debug-companion-1.1.3.vsix",
+        "url": "https://open-vsx.org/api/ms-vscode/js-debug-companion/1.1.3/file/ms-vscode.js-debug-companion-1.1.3.vsix",
+        "hash": "sha256-c4CokHh0UvFLLbeDXfqU3lOMrzWOvCY/nUbdaKxS3pM="
+      },
+      {
+        "name": "ms-vscode.js-debug-1.151.0.vsix",
+        "url": "https://open-vsx.org/api/ms-vscode/js-debug/1.151.0/file/ms-vscode.js-debug-1.151.0.vsix",
+        "hash": "sha256-0hkuHcBHUzCzBvY34oYYmYH1SrSYZV50ak2BqjdYpKE="
+      },
+      {
+        "name": "ms-vscode.vscode-js-profile-table-1.0.11.vsix",
+        "url": "https://open-vsx.org/api/ms-vscode/vscode-js-profile-table/1.0.11/file/ms-vscode.vscode-js-profile-table-1.0.11.vsix",
+        "hash": "sha256-qWKh5qO690yTVLf0f6lubW8EI6Y7/1XX+Xa2E0p0iuk="
+      },
+      {
+        "name": "tombi-toml.tombi-1.11.4.vsix",
+        "url": "https://open-vsx.org/api/tombi-toml/tombi/darwin-arm64/1.11.4/file/tombi-toml.tombi-1.11.4@darwin-arm64.vsix",
+        "hash": "sha256-WSqq71dddh7VggTPUCkJF1z5GfzUvLCN4fNTYtGNDE4="
+      },
+      {
+        "name": "christian-kohler.path-intellisense-2.8.0.vsix",
+        "url": "https://open-vsx.org/api/christian-kohler/path-intellisense/2.8.0/file/christian-kohler.path-intellisense-2.8.0.vsix",
+        "hash": "sha256-qFbkQ29Nm0sD1YHsEPgm/nnutss09eudWwE/2BeuuUA="
+      }
+    ]
+  },
+  "aarch64-linux": {
+    "tsrs": {
+      "url": "https://registry.npmjs.org/@tsrs/linux-arm64-gnu/-/linux-arm64-gnu-7.1.0.tgz",
+      "hash": "sha512-/Ej76GLto1RIHJsQIKnkCqis0aIVi6BK0Y5WE+ZOAXCTlHiOOZFoQJP4BelIF5hM3wcO430xw/SkemjiuILPJw=="
+    },
+    "extensions": [
+      {
+        "name": "ms-vscode.js-debug-companion-1.1.3.vsix",
+        "url": "https://open-vsx.org/api/ms-vscode/js-debug-companion/1.1.3/file/ms-vscode.js-debug-companion-1.1.3.vsix",
+        "hash": "sha256-c4CokHh0UvFLLbeDXfqU3lOMrzWOvCY/nUbdaKxS3pM="
+      },
+      {
+        "name": "ms-vscode.js-debug-1.151.0.vsix",
+        "url": "https://open-vsx.org/api/ms-vscode/js-debug/1.151.0/file/ms-vscode.js-debug-1.151.0.vsix",
+        "hash": "sha256-0hkuHcBHUzCzBvY34oYYmYH1SrSYZV50ak2BqjdYpKE="
+      },
+      {
+        "name": "ms-vscode.vscode-js-profile-table-1.0.11.vsix",
+        "url": "https://open-vsx.org/api/ms-vscode/vscode-js-profile-table/1.0.11/file/ms-vscode.vscode-js-profile-table-1.0.11.vsix",
+        "hash": "sha256-qWKh5qO690yTVLf0f6lubW8EI6Y7/1XX+Xa2E0p0iuk="
+      },
+      {
+        "name": "tombi-toml.tombi-1.11.4.vsix",
+        "url": "https://open-vsx.org/api/tombi-toml/tombi/linux-arm64/1.11.4/file/tombi-toml.tombi-1.11.4@linux-arm64.vsix",
+        "hash": "sha256-G8QsXe0ikbnLO1qGsYeHyKHnpio8rTfrVPwPLytakJY="
+      },
+      {
+        "name": "christian-kohler.path-intellisense-2.8.0.vsix",
+        "url": "https://open-vsx.org/api/christian-kohler/path-intellisense/2.8.0/file/christian-kohler.path-intellisense-2.8.0.vsix",
+        "hash": "sha256-qFbkQ29Nm0sD1YHsEPgm/nnutss09eudWwE/2BeuuUA="
+      }
+    ]
+  },
+  "x86_64-linux": {
+    "tsrs": {
+      "url": "https://registry.npmjs.org/@tsrs/linux-x64-gnu/-/linux-x64-gnu-7.1.0.tgz",
+      "hash": "sha512-V7kG7ZCcySzxBL5pGMbUhJjCkKvWqWLsnLijMHaaXMxTRl233RS2uezDWQEQPfn+fBtPSXDMCDmifLVh9G0Tvg=="
+    },
+    "extensions": [
+      {
+        "name": "ms-vscode.js-debug-companion-1.1.3.vsix",
+        "url": "https://open-vsx.org/api/ms-vscode/js-debug-companion/1.1.3/file/ms-vscode.js-debug-companion-1.1.3.vsix",
+        "hash": "sha256-c4CokHh0UvFLLbeDXfqU3lOMrzWOvCY/nUbdaKxS3pM="
+      },
+      {
+        "name": "ms-vscode.js-debug-1.151.0.vsix",
+        "url": "https://open-vsx.org/api/ms-vscode/js-debug/1.151.0/file/ms-vscode.js-debug-1.151.0.vsix",
+        "hash": "sha256-0hkuHcBHUzCzBvY34oYYmYH1SrSYZV50ak2BqjdYpKE="
+      },
+      {
+        "name": "ms-vscode.vscode-js-profile-table-1.0.11.vsix",
+        "url": "https://open-vsx.org/api/ms-vscode/vscode-js-profile-table/1.0.11/file/ms-vscode.vscode-js-profile-table-1.0.11.vsix",
+        "hash": "sha256-qWKh5qO690yTVLf0f6lubW8EI6Y7/1XX+Xa2E0p0iuk="
+      },
+      {
+        "name": "tombi-toml.tombi-1.11.4.vsix",
+        "url": "https://open-vsx.org/api/tombi-toml/tombi/linux-x64/1.11.4/file/tombi-toml.tombi-1.11.4@linux-x64.vsix",
+        "hash": "sha256-Og7X6sGSdK4yofZScKVaSu5ZOMxLjiyteZRTaLrNQyQ="
+      },
+      {
+        "name": "christian-kohler.path-intellisense-2.8.0.vsix",
+        "url": "https://open-vsx.org/api/christian-kohler/path-intellisense/2.8.0/file/christian-kohler.path-intellisense-2.8.0.vsix",
+        "hash": "sha256-qFbkQ29Nm0sD1YHsEPgm/nnutss09eudWwE/2BeuuUA="
+      }
+    ]
+  }
+}

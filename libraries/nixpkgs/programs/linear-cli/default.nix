@@ -14,16 +14,16 @@
 
 rustPlatform.buildRustPackage (finalAttrs: {
   pname = "linear-cli";
-  version = "4.2.2";
+  version = "4.3.1";
 
   src = fetchFromGitHub {
     owner = "schpet";
     repo = "linear-cli";
     tag = "v${finalAttrs.version}";
-    hash = "sha256-At4kUd83MlgIdnR6Q+c3mZxRI4BSLCW07vmYl1tkynI=";
+    hash = "sha256-UFrORrhtQ8ZzcCgqU0chrOlF4neiOfZNoby1JIKquOQ=";
   };
 
-  cargoHash = "sha256-lyzQp2jFGKEClHdzzRhY/CcThvwbewGCKoIG8rfoMJw=";
+  cargoHash = "sha256-OmgaaIaSNHesU0rHxGWdt13utTcfqhbxY2faIVyb8jA=";
 
   nativeBuildInputs = [ installShellFiles ];
 

@@ -8,11 +8,11 @@
 
 stdenvNoCC.mkDerivation (finalAttrs: {
   pname = "clop";
-  version = "3.8.9";
+  version = "3.8.11";
 
   src = fetchurl {
     url = "https://github.com/FuzzyIdeas/Clop/releases/download/v${finalAttrs.version}/Clop-${finalAttrs.version}.dmg";
-    hash = "sha256-CzSRcVM9qJG62K2Yzs+64gCqLLHhQl4boDBNpxs+m/M=";
+    hash = "sha256-gG4KyU8mqNIQPmtI8RxjtAbUBSzpJ2bg9kCj4kXbyQg=";
   };
 
   sourceRoot = "Clop.app";

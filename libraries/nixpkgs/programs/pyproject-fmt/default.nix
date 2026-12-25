@@ -4,12 +4,9 @@
   maturin,
   nix-update-script,
   python3Packages,
-  rustPackages_1_100,
+  rustPlatform,
 }:
 
-let
-  inherit (rustPackages_1_100) rustPlatform;
-in
 python3Packages.buildPythonPackage rec {
   pname = "pyproject-fmt";
   version = "2.31.6";
@@ -54,14 +51,7 @@ python3Packages.buildPythonPackage rec {
   nativeBuildInputs = [
     python3Packages.python-sbom-backend
     rustPlatform.cargoSetupHook
-    # The hook otherwise propagates nixpkgs' default Rust.
-    (rustPlatform.maturinBuildHook.overrideAttrs {
-      propagatedBuildInputs = [
-        maturin
-        rustPackages_1_100.cargo
-        rustPackages_1_100.rustc
-      ];
-    })
+    rustPlatform.maturinBuildHook
   ];
 
   nativeCheckInputs = with python3Packages; [

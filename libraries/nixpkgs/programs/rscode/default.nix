@@ -17,8 +17,8 @@
 
 let
   inherit (stdenvNoCC.hostPlatform) isDarwin isLinux node;
-  vscodeVersion = "1.151.0";
-  version = "${vscodeVersion}.5";
+  version = "1.151.0.5";
+  vscodeVersion = lib.versions.pad 3 version;
   src = fetchFromGitHub {
     owner = "rokartur";
     repo = "rscode";
@@ -28,7 +28,7 @@ let
   vscode = fetchFromGitHub {
     owner = "microsoft";
     repo = "vscode";
-    rev = "b0a88f1ae0e77a6c2f8c67a67ff4f514ab307a97";
+    tag = vscodeVersion;
     hash = "sha256-qoab07xOqJYPA8OUUTD8/nuc67XXk2rbUr5X48epXbE=";
   };
   common = { inherit src version vscode; };
@@ -69,7 +69,15 @@ in
 stdenvNoCC.mkDerivation {
   pname = "rscode";
   inherit version src;
-  passthru = { inherit native resources vscodeVersion; };
+  passthru = {
+    inherit
+      native
+      resources
+      vscode
+      vscodeVersion
+      ;
+    updateScript = ./update.sh;
+  };
   dontUnpack = true;
   dontFixup = isDarwin;
   dontWrapGApps = true;
@@ -163,6 +171,7 @@ stdenvNoCC.mkDerivation {
     mainProgram = "rscode";
     platforms = [
       "aarch64-darwin"
+      "aarch64-linux"
       "x86_64-linux"
     ];
     maintainers = [ lib.maintainers.sudosubin ];

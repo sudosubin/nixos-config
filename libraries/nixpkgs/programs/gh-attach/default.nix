@@ -3,10 +3,9 @@
   fetchFromGitHub,
   lib,
   nix-update-script,
-  go_1_27,
 }:
 
-(buildGoModule.override { go = go_1_27; }) (finalAttrs: {
+buildGoModule (finalAttrs: {
   pname = "gh-attach";
   version = "0.5.2";
 

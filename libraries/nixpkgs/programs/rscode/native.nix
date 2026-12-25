@@ -1,7 +1,7 @@
 {
   lib,
   stdenv,
-  rustPackages_1_100,
+  rustPlatform,
   libghostty-vt,
   zig_0_17,
   bun,
@@ -33,7 +33,7 @@ let
   inherit (stdenv.hostPlatform) isDarwin isLinux;
 in
 assert libghostty-vt.version == "1.0.2";
-rustPackages_1_100.rustPlatform.buildRustPackage {
+rustPlatform.buildRustPackage {
   pname = "rscode-native";
   inherit src version;
   patches = [

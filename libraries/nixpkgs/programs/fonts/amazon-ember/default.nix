@@ -21,6 +21,8 @@ stdenvNoCC.mkDerivation (finalAttrs: {
     runHook postInstall
   '';
 
+  passthru.updateScript = ./update.sh;
+
   meta = {
     description = "Complete set of all Amazon fonts (Bookerly, Amazon Ember)";
     homepage = "https://developer.amazon.com/en-US/alexa/branding/echo-guidelines/identity-guidelines/typography";

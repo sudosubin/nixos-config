@@ -12,13 +12,13 @@
 
 buildSwiftPackage (finalAttrs: {
   pname = "hammerspoon2";
-  version = "2.0.0-rc.1";
+  version = "2.0.0-rc.5";
 
   src = fetchFromGitHub {
     owner = "Hammerspoon";
     repo = "Hammerspoon2";
     tag = finalAttrs.version;
-    hash = "sha256-C7RCN4A5jlB/tQrRbhQZUzMIXeVaoFtukchghDuG0lA=";
+    hash = "sha256-qUrgHOtF6HZHdaC0ySEDhE1MolvfutsrHfy/cBzUj6A=";
   };
 
   swiftpmManifest = ./Package.swift;

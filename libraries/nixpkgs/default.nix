@@ -27,16 +27,31 @@
       firefox-gnome-theme =
         if lib.versionOlder prev.firefox-gnome-theme.version "158" then
           prev.firefox-gnome-theme.overrideAttrs (oldAttrs: {
-            version = "157.1-unstable-2026-10-19";
+            version = "157.1-unstable-2026-12-21";
             src = prev.fetchFromGitHub {
               owner = "rafaelmardojai";
               repo = "firefox-gnome-theme";
-              rev = "fdc1af075073f93dc63e43b28a499b2251bcfcc2";
-              hash = "sha256-0M5/QfbfHwI7gP+q6IGdidxl5caGXMaEalNj2E2Rxyg=";
+              rev = "3df2f8e4ada03d45f98ddd8cdc7e818a20f9af6b";
+              hash = "sha256-ASOzp9iZumxqkUZW3Ta2ElA0Xj2LDvLdviU5fm6rTlM=";
             };
           })
         else
           prev.firefox-gnome-theme;
+    })
+    # undmg cannot read the APFS disk image
+    (final: prev: {
+      grok-bot = prev.grok-bot.override { undmg = final._7zz; };
+    })
+    # lldb 23 signs with `xcrun codesign`, which its darwin build does not provide
+    (
+      final: prev:
+      lib.optionalAttrs prev.stdenv.hostPlatform.isDarwin {
+        lldb = final.lldb_22;
+      }
+    )
+    # Fix: https://github.com/NixOS/nixpkgs/pull/606829
+    (final: prev: {
+      nixd = prev.nixd.override { llvmPackages = final.llvmPackages_21; };
     })
     (final: prev: {
       open-vsx = prev.open-vsx // {
@@ -83,6 +98,17 @@
           ]);
       });
     })
+    # clang 23 rejects the pointer types in the bundled cairo
+    (
+      final: prev:
+      lib.optionalAttrs prev.stdenv.hostPlatform.isDarwin {
+        wezterm = prev.wezterm.overrideAttrs (attrs: {
+          env = (attrs.env or { }) // {
+            NIX_CFLAGS_COMPILE = "-Wno-error=incompatible-pointer-types";
+          };
+        });
+      }
+    )
     (final: prev: {
       wtp = prev.wtp.overrideAttrs (attrs: {
         nativeBuildInputs = (attrs.nativeBuildInputs or [ ]) ++ [ prev.installShellFiles ];
@@ -135,7 +161,6 @@
       gh-attach = final.callPackage ./programs/gh-attach { };
       git-spr = final.callPackage ./programs/git-spr { };
       grep-app-cli = final.callPackage ./programs/grep-app-cli { };
-      grok-bot = final.callPackage ./programs/grok-bot { };
       hammerspoon2 = final.callPackage ./programs/hammerspoon2 { };
       kotlin-lsp = final.callPackage ./programs/kotlin-lsp { };
       kotlin-lsp-wrapper = final.callPackage ./programs/kotlin-lsp-wrapper { };

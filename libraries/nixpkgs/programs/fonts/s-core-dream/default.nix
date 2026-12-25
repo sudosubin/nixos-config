@@ -33,6 +33,8 @@ stdenvNoCC.mkDerivation (finalAttrs: {
     runHook postInstall
   '';
 
+  passthru.updateScript = ./update.sh;
+
   meta = {
     description = "S-Core Dream font";
     homepage = "https://s-core.co.kr/company/font2/";

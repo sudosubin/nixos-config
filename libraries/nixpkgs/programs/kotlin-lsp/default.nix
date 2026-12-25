@@ -11,7 +11,7 @@
 
 stdenvNoCC.mkDerivation (finalAttrs: {
   pname = "kotlin-lsp";
-  version = "271.3588.0";
+  version = "271.6135.0";
 
   src = finalAttrs.passthru.sources.${stdenvNoCC.hostPlatform.system};
 
@@ -49,16 +49,16 @@ stdenvNoCC.mkDerivation (finalAttrs: {
     sources = {
       x86_64-linux = fetchzip {
         url = "https://download.jetbrains.com/language-server/kotlin-server/${finalAttrs.version}/kotlin-server-${finalAttrs.version}.tar.gz";
-        hash = "sha256-TzJu1YaT1n7FUqX572ykGwkR2DYJxUgkHucKdgOurMU=";
+        hash = "sha256-guxU25FMbwbhmk5fytOObIHftkaoUZ94SJdScMEFmpw=";
       };
       aarch64-linux = fetchzip {
         url = "https://download.jetbrains.com/language-server/kotlin-server/${finalAttrs.version}/kotlin-server-${finalAttrs.version}-aarch64.tar.gz";
-        hash = "sha256-noXfn0iWYirdMIqamJeyYWXqRS8r+EB0FbpHx1dhPw4=";
+        hash = "sha256-MFhxnkx5yT7i8sjGT6LbOlWWj1nlTTZjVrgZLn2P9c4=";
       };
       aarch64-darwin = fetchzip {
         url = "https://download.jetbrains.com/language-server/kotlin-server/${finalAttrs.version}/kotlin-server-${finalAttrs.version}-aarch64.sit";
         extension = "zip";
-        hash = "sha256-kFzXsT+/r8pEBTZLPbOCuYEw1LNcVlFDvGdS7c1mTa8=";
+        hash = "sha256-U4P/ev3m3wAi3oUlrbBBQuW5k2qyS9xZZ9uJq190VdQ=";
       };
     };
     updateScript = ./update.sh;
