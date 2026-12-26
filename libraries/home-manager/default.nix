@@ -29,7 +29,6 @@ in
     ./programs/homerow
     ./programs/music-decoy
     ./programs/orbstack
-    ./programs/pi
     ./programs/rscode
     ./programs/snapzy
     ./programs/sqlit

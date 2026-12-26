@@ -5,6 +5,18 @@
   ...
 }:
 
+let
+  skills = with pkgs.agent-skills.github; {
+    agent-browser = vercel-labs.agent-browser.agent-browser;
+    agent-firefox = pkgs.agent-firefox.skill;
+    deepwiki-cli = hamsurang.kit.deepwiki-cli;
+    es-toolkit-guide = toss.es-toolkit.guide.override { name = "es-toolkit-guide"; };
+    es-toolkit-recommend = toss.es-toolkit.recommend.override { name = "es-toolkit-recommend"; };
+    react-best-practices = vercel-labs.agent-skills.react-best-practices;
+    sentry-cli = getsentry.cli.sentry-cli;
+  };
+
+in
 {
   home.packages = with pkgs; [
     ccusage
@@ -12,10 +24,6 @@
     deepwiki-cli
     grep-app-cli
   ];
-
-  home.file."${config.programs.claude-code.configDir}/ccusage.json".text = builtins.toJSON {
-    pi.defaults.piPath = "${config.programs.pi-coding-agent.configDir}/sessions";
-  };
 
   programs.agent-browser = {
     enable = true;
@@ -26,6 +34,7 @@
   programs.claude-code = {
     enable = true;
     package = pkgs.claude-code;
+    inherit skills;
 
     settings = {
       alwaysThinkingEnabled = true;
@@ -63,6 +72,7 @@
 
   programs.codex = {
     enable = true;
+    inherit skills;
   };
 
   programs.kiro-cli = {
@@ -78,55 +88,4 @@
     lib.hm.dag.entryAfter [ "linkGeneration" ] ''
       ${kiro-cli} settings app.disableAutoupdates true || true
     '';
-
-  programs.pi-coding-agent = {
-    enable = true;
-    configDir = "${config.xdg.configHome}/pi/agent";
-    extensions =
-      let
-        piFrontierDir = "${config.home.homeDirectory}/Code/github.com/sudosubin/pi-frontier";
-        mkLocalExtension =
-          name: source:
-          pkgs.runCommandLocal name { } ''
-            ln -s ${lib.escapeShellArg source} "$out"
-          '';
-      in
-      (with pkgs.pi-extensions; [
-        pi-goal
-        pi-interactive-shell
-        pi-subagent
-        (mkLocalExtension "pi-cline" "${piFrontierDir}/pi-cline")
-        (mkLocalExtension "pi-cursor-agent" "${piFrontierDir}/pi-cursor-agent")
-        (mkLocalExtension "pi-kilocode" "${piFrontierDir}/pi-kilocode")
-        (mkLocalExtension "pi-retry" "${piFrontierDir}/pi-retry")
-      ]);
-    mutableSettings = true;
-    settings = {
-      collapseChangelog = true;
-      defaultModel = "gpt-6.2-sol";
-      defaultProvider = "openai-codex";
-      defaultThinkingLevel = "xhigh";
-      enableInstallTelemetry = false;
-      quietStartup = true;
-      theme = "github-dark";
-    };
-    skills = [
-      pkgs.agent-firefox.skill
-    ]
-    ++ (with pkgs.agent-skills.github; [
-      hamsurang.kit.deepwiki-cli
-      getsentry.cli.sentry-cli
-      (toss.es-toolkit.guide.override { name = "es-toolkit-guide"; })
-      (toss.es-toolkit.recommend.override { name = "es-toolkit-recommend"; })
-      vercel-labs.agent-browser.agent-browser
-      vercel-labs.agent-skills.react-best-practices
-    ]);
-    themes = {
-      # toolSuccessBg = #0d1117 + #0ac74033
-      # toolErrorBg = #0d1117 + #ff808033
-      # customMessageBg = #0d1117 + #5cacff33
-      # thinkingXxx = #484f58 + (#bc8cff00, #bc8cff33, #bc8cff66, #bc8cff99, #bc8cffcc, #bc8cffff)
-      github-dark = ./files/pi-github-dark.json;
-    };
-  };
 }
