@@ -29,6 +29,8 @@ in
     ./programs/homerow
     ./programs/music-decoy
     ./programs/orbstack
+    ./programs/paseo
+    ./programs/paseo-desktop
     ./programs/rscode
     ./programs/snapzy
     ./programs/sqlit
