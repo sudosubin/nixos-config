@@ -125,11 +125,11 @@
     "nixos-config-private-karrot": {
       "locked": {
         "dir": "karrot",
-        "lastModified": 1790495711,
-        "narHash": "sha256-732NG1mGw17tC7UxO1/vx/UKAOOvxJUSBnagnQw0BTc=",
+        "lastModified": 1798423444,
+        "narHash": "sha256-H+/qC21yo6fMtt/bSb1fP+IkM5z2pGTh2FbKOJbQna0=",
         "owner": "sudosubin",
         "repo": "nixos-config-private",
-        "rev": "6a266212af0fc8fef5438be9f4eb522cd948404b",
+        "rev": "d54958ac7e47d67bbe7f3b1e0e15a71cde48c8d2",
         "type": "github"
       },
       "original": {
