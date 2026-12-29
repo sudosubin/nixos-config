@@ -12,13 +12,13 @@
 
 buildSwiftPackage (finalAttrs: {
   pname = "hammerspoon2";
-  version = "2.0.0-rc.5";
+  version = "2.0.1";
 
   src = fetchFromGitHub {
     owner = "Hammerspoon";
     repo = "Hammerspoon2";
     tag = finalAttrs.version;
-    hash = "sha256-qUrgHOtF6HZHdaC0ySEDhE1MolvfutsrHfy/cBzUj6A=";
+    hash = "sha256-Et9dCDgeVdjUJMgkN0/7Ux3BGLGIWJKZs4Dyyd6Vgu0=";
   };
 
   swiftpmManifest = ./Package.swift;
@@ -136,8 +136,6 @@ buildSwiftPackage (finalAttrs: {
 
   passthru.updateScript = nix-update-script {
     extraArgs = [
-      # Follow pre-release tags until the stable release ships.
-      "--version=unstable"
       "--custom-dep"
       "swiftpmVendor"
     ];

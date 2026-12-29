@@ -2,6 +2,7 @@
   lib,
   stdenv,
   rustPlatform,
+  fetchFromGitHub,
   libghostty-vt,
   zig_0_17,
   bun,
@@ -12,6 +13,7 @@
   darwinMinVersionHook,
   sqlite,
   oniguruma,
+  aws-lc,
   openssl,
   zstd,
   alsa-lib,
@@ -31,25 +33,24 @@
 
 let
   inherit (stdenv.hostPlatform) isDarwin isLinux;
+  # Match the C API pinned by native/crates/ghostty_vt and reuse nixpkgs' Zig cache.
+  ghostty = fetchFromGitHub {
+    owner = "ghostty-org";
+    repo = "ghostty";
+    tag = "vt-1.0.2";
+    hash = "sha256-/l6pAeGSLe2+ttGl/GvJJzXdHP8rg6wPhuKeyQ42QAo=";
+  };
 in
-assert libghostty-vt.version == "1.0.2";
 rustPlatform.buildRustPackage {
   pname = "rscode-native";
   inherit src version;
   patches = [
-    ./patches/1368-extension-host-nls.patch
-    ./patches/1369-extension-host-pid.patch
-    ./patches/1370-explorer-arrows.patch
     ./patches/1371-workbench-font.patch
-    ./patches/1372-status-bar-focus.patch
-    ./patches/1429-editor-font-fallbacks.patch
-    ./patches/1545-extension-host-exec-path.patch
-
     ./patches/editor-font-layout.patch
   ];
   cargoRoot = "native";
   buildAndTestSubdir = "native";
-  cargoHash = "sha256-Wb7tRaoYZC06bB2Jhd/F61doSSDjvNuEfs95OjenMJk=";
+  cargoHash = "sha256-V1t6efrnjMy0sZVi7PqxI808vjmvBxJBXJlQS2BLXM8=";
   cargoBuildFlags = [
     "--locked"
     "-p"
@@ -67,6 +68,7 @@ rustPlatform.buildRustPackage {
   buildInputs = [
     sqlite
     oniguruma
+    aws-lc
     openssl
     zstd
   ]
@@ -98,7 +100,7 @@ rustPlatform.buildRustPackage {
 
   postPatch = ''
     # Apply the VS16 fix that libghostty-vt-sys skips for local sources.
-    cp -R ${libghostty-vt.src} ghostty
+    cp -R ${ghostty} ghostty
     chmod -R u+w ghostty
     substituteInPlace ghostty/src/terminal/Terminal.zig \
       --replace-fail 'const emoji = prev_props.grapheme_break == .extended_pictographic;' \

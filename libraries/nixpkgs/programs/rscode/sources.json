@@ -1,4 +1,8 @@
 {
+  "typescript": {
+    "url": "https://github.com/microsoft/TypeScript/archive/715a8bf8d11b6ffac48be74167ea8caefa09e7a7.tar.gz",
+    "hash": "sha256-uZKW5XCRnnBnWjv78zefoKaTmcmf+JhB5YNC7tpt5eQ="
+  },
   "aarch64-darwin": {
     "tsrs": {
       "url": "https://registry.npmjs.org/@tsrs/darwin-arm64/-/darwin-arm64-7.1.0.tgz",
@@ -29,6 +33,11 @@
         "name": "christian-kohler.path-intellisense-2.8.0.vsix",
         "url": "https://open-vsx.org/api/christian-kohler/path-intellisense/2.8.0/file/christian-kohler.path-intellisense-2.8.0.vsix",
         "hash": "sha256-qFbkQ29Nm0sD1YHsEPgm/nnutss09eudWwE/2BeuuUA="
+      },
+      {
+        "name": "unifiedjs.vscode-mdx-2.0.3.vsix",
+        "url": "https://open-vsx.org/api/unifiedjs/vscode-mdx/2.0.3/file/unifiedjs.vscode-mdx-2.0.3.vsix",
+        "hash": "sha256-+xXouAvULRHaTCWCN5zV4ShqvExqsrcGIWszbSZGQAY="
       }
     ]
   },
@@ -62,6 +71,11 @@
         "name": "christian-kohler.path-intellisense-2.8.0.vsix",
         "url": "https://open-vsx.org/api/christian-kohler/path-intellisense/2.8.0/file/christian-kohler.path-intellisense-2.8.0.vsix",
         "hash": "sha256-qFbkQ29Nm0sD1YHsEPgm/nnutss09eudWwE/2BeuuUA="
+      },
+      {
+        "name": "unifiedjs.vscode-mdx-2.0.3.vsix",
+        "url": "https://open-vsx.org/api/unifiedjs/vscode-mdx/2.0.3/file/unifiedjs.vscode-mdx-2.0.3.vsix",
+        "hash": "sha256-+xXouAvULRHaTCWCN5zV4ShqvExqsrcGIWszbSZGQAY="
       }
     ]
   },
@@ -95,6 +109,11 @@
         "name": "christian-kohler.path-intellisense-2.8.0.vsix",
         "url": "https://open-vsx.org/api/christian-kohler/path-intellisense/2.8.0/file/christian-kohler.path-intellisense-2.8.0.vsix",
         "hash": "sha256-qFbkQ29Nm0sD1YHsEPgm/nnutss09eudWwE/2BeuuUA="
+      },
+      {
+        "name": "unifiedjs.vscode-mdx-2.0.3.vsix",
+        "url": "https://open-vsx.org/api/unifiedjs/vscode-mdx/2.0.3/file/unifiedjs.vscode-mdx-2.0.3.vsix",
+        "hash": "sha256-+xXouAvULRHaTCWCN5zV4ShqvExqsrcGIWszbSZGQAY="
       }
     ]
   }

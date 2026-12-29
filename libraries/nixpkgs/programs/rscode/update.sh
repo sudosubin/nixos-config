@@ -22,7 +22,11 @@ rev=$(github "rokartur/rscode/commits/v$latestVersion" | jq -er '.sha')
 port="https://raw.githubusercontent.com/rokartur/rscode/$rev/port"
 vscode="https://raw.githubusercontent.com/microsoft/vscode/${latestVersion%.*}"
 
-tsrsVersion=$(curl -fsSL "$port/tools/tsrs/package.ts" | sed -nE "s/^const version = '(.*)';$/\1/p")
+tsrs=$(curl -fsSL "$port/tools/tsrs/package.ts")
+tsrsVersion=$(sed -nE "s/^const version = '([^']+)';$/\1/p" <<< "$tsrs")
+typescriptCommit=$(sed -nE "s/^const typescriptCommit = '([a-f0-9]{40})';$/\1/p" <<< "$tsrs")
+url="https://github.com/microsoft/TypeScript/archive/${typescriptCommit:?}.tar.gz"
+typescript=$(nix store prefetch-file --json "$url" | jq --arg url "$url" '{ $url, hash }')
 extensions=$(
   curl -fsSL "$vscode/product.json" "$port/product.json" \
     | jq -r '(.builtInExtensions // .portBuiltInExtensions)[] | "\(.name) \(.version)"'
@@ -31,7 +35,7 @@ extensions=$(
 sources() {
   local target="$1" tsrsTarget="$2" name version api release hash
   {
-    curl -fsSL "https://registry.npmjs.org/@tsrs/$tsrsTarget/$tsrsVersion" \
+    curl -fsSL "https://registry.npmjs.org/@tsrs/$tsrsTarget/${tsrsVersion:?}" \
       | jq '{ tsrs: (.dist | { url: .tarball, hash: .integrity }) }'
     while read -r name version; do
       api="https://open-vsx.org/api/${name/.//}"
@@ -47,10 +51,14 @@ sources() {
 darwinArm64=$(sources darwin-arm64 darwin-arm64)
 linuxArm64=$(sources linux-arm64 linux-arm64-gnu)
 linuxX64=$(sources linux-x64 linux-x64-gnu)
-jq -n --argjson darwinArm64 "$darwinArm64" --argjson linuxArm64 "$linuxArm64" --argjson linuxX64 "$linuxX64" \
-  '{ "aarch64-darwin": $darwinArm64, "aarch64-linux": $linuxArm64, "x86_64-linux": $linuxX64 }' > "$(dirname "$0")/sources.json"
+jq -n --argjson typescript "$typescript" --argjson darwinArm64 "$darwinArm64" --argjson linuxArm64 "$linuxArm64" --argjson linuxX64 "$linuxX64" \
+  '{ $typescript, "aarch64-darwin": $darwinArm64, "aarch64-linux": $linuxArm64, "x86_64-linux": $linuxX64 }' > "$(dirname "$0")/sources.json"
 
 update-source-version rscode "$latestVersion" --rev="$rev"
-update-source-version rscode --source-key=vscode --ignore-same-version --ignore-same-hash
 nix-update --version=skip rscode.native
-nix-update --version=skip --custom-dep buildDeps rscode.resources
+
+# Both pnpm lockfiles come from the VS Code tag, shared by RSCode point releases.
+if [[ "${latestVersion%.*}" != "${currentVersion%.*}" ]]; then
+  update-source-version rscode --source-key=vscode --ignore-same-version --ignore-same-hash
+  nix-update --version=skip --custom-dep buildDeps rscode.resources
+fi

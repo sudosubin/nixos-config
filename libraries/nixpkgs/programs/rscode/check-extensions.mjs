@@ -1,13 +1,16 @@
 import { basename, dirname, resolve } from "node:path";
 
 const [src, vscode] = process.argv.slice(2);
-const { fetchedBuiltinNames, inertPackages, shippedBuiltins } = await import(`${src}/port/tools/package/shipped-files.ts`);
+const { fetchedBuiltinNames, inertPackages, ownBuiltins, shippedBuiltins } = await import(`${src}/port/tools/package/shipped-files.ts`);
 const builtins = [
   ...shippedBuiltins(`${vscode}/extensions`),
-  ...shippedBuiltins(`${src}/port/extensions`),
+  ...ownBuiltins("product.json", `${vscode}/extensions`),
   ...fetchedBuiltinNames(`${vscode}/product.json`, `${src}/port/product.json`),
 ];
-const entrypoints = [resolve("out-exthost/bootstrap-exthost.js")];
+const entrypoints = [
+  resolve("out-exthost/bootstrap-exthost.js"),
+  resolve("extensions/typescript-language-features/out/tsrs-client.js"),
+];
 for (const builtin of builtins) {
   const dir = resolve("extensions", basename(builtin));
   const { main } = await Bun.file(resolve(dir, "package.json")).json();
@@ -22,7 +25,7 @@ await Bun.build({
   external: ["vscode", "@vscode/internal-github", "@vscode/windows-*", ...inertPackages],
   write: false,
 });
-console.log(`Checked the extension host, ${builtins.length} built-ins and ${entrypoints.length - 1} entrypoints`);
+console.log(`Checked ${builtins.length} built-ins and ${entrypoints.length} entrypoints`);
 
 // TS server plugins load the shared SDK dynamically.
 require(resolve("extensions/node_modules/typescript"));

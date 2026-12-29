@@ -42,17 +42,6 @@
     (final: prev: {
       grok-bot = prev.grok-bot.override { undmg = final._7zz; };
     })
-    # lldb 23 signs with `xcrun codesign`, which its darwin build does not provide
-    (
-      final: prev:
-      lib.optionalAttrs prev.stdenv.hostPlatform.isDarwin {
-        lldb = final.lldb_22;
-      }
-    )
-    # Fix: https://github.com/NixOS/nixpkgs/pull/606829
-    (final: prev: {
-      nixd = prev.nixd.override { llvmPackages = final.llvmPackages_21; };
-    })
     (final: prev: {
       open-vsx = prev.open-vsx // {
         pkief = prev.open-vsx.pkief // {
@@ -173,7 +162,6 @@
       nix-activate = final.callPackage ./programs/nix-activate { };
       ntn = final.callPackage ./programs/ntn { };
       pravka = final.callPackage ./programs/pravka { };
-      pyproject-fmt = final.callPackage ./programs/pyproject-fmt { };
       querypie-cli = final.callPackage ./programs/querypie-cli { };
       rscode = final.callPackage ./programs/rscode { };
       s-core-dream = final.callPackage ./programs/fonts/s-core-dream { };
@@ -208,7 +196,6 @@
       "sentry"
       "slack"
       "spotify"
-      "vscode-extension-anthropic-claude-code"
       # pkgs.firefox-addons
       "onepassword-password-manager"
     ]

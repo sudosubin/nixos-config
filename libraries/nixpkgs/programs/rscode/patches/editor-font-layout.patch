@@ -1,49 +1,5 @@
-diff --git a/native/crates/app/src/workbench/editor_view/font_info/tests.rs b/native/crates/app/src/workbench/editor_view/font_info/tests.rs
-index a7ca294..fda9e6e 100644
---- a/native/crates/app/src/workbench/editor_view/font_info/tests.rs
-+++ b/native/crates/app/src/workbench/editor_view/font_info/tests.rs
-@@ -178,3 +178,39 @@ fn the_fallbacks_style_an_element() {
-     let mut plain = gpui::div().font_fallbacks(None);
-     assert_eq!(plain.text_style().font_fallbacks, None);
- }
-+
-+#[cfg(target_os = "macos")]
-+#[test]
-+fn changing_only_the_fallback_updates_the_editor_layout() {
-+    let mut app = gpui::TestAppContext::build_with_text_system(gpui::TestDispatcher::new(0), None, gpui_platform::current_text_system());
-+    let text = "A한글B";
-+    let (workbench, cx, _, _) = crate::workbench::goto_symbol::tests::open(&mut app, "editor-fallback", text);
-+    let mut previous = None;
-+    for fallback in ["AppleGothic", "Apple SD Gothic Neo"] {
-+        workbench.update_in(cx, |workbench, window, cx| {
-+            workbench.update_setting("editor.fontFamily", serde_json::json!(format!("Menlo, '{fallback}'")));
-+            window.refresh();
-+            cx.notify();
-+        });
-+        cx.run_until_parked();
-+        workbench.update_in(cx, |workbench, window, _| {
-+            let editor = workbench.editors.active().unwrap();
-+            let metrics = workbench.editor_metrics(editor, window);
-+            let fallbacks = gpui::FontFallbacks::from_fonts(vec![fallback.to_owned()]);
-+            assert_eq!(workbench.active_editor_font_info().fallbacks, Some(&fallbacks));
-+            assert_eq!(workbench.global_editor_font_info().fallbacks, Some(&fallbacks));
-+            let run = gpui::TextStyle { font_family: "Menlo".into(), font_fallbacks: Some(fallbacks), ..Default::default() }.to_run(text.len());
-+            let line = window.text_system().shape_line(text.into(), gpui::px(metrics.font_size), &[run], None);
-+            let layout = editor.line_layout(0);
-+            for (column, (byte, _)) in text.char_indices().enumerate() {
-+                let x = f32::from(line.x_for_index(byte));
-+                assert!((layout.x(column) * metrics.char_width - x).abs() < 0.01);
-+                assert_eq!(layout.column_at(x / metrics.char_width), column);
-+            }
-+            let (start, end) = layout.range(1, 3);
-+            let width = f32::from(line.x_for_index("A한글".len()) - line.x_for_index(1));
-+            assert!(((end - start) * metrics.char_width - width).abs() < 0.01);
-+            assert_ne!(previous.replace(width), Some(width));
-+        });
-+    }
-+}
 diff --git a/native/crates/app/src/workbench/editor_view/font_info.rs b/native/crates/app/src/workbench/editor_view/font_info.rs
-index 348939c..248940d 100644
+index 2ddc7b1..a3f57e2 100644
 --- a/native/crates/app/src/workbench/editor_view/font_info.rs
 +++ b/native/crates/app/src/workbench/editor_view/font_info.rs
 @@ -21,8 +21,7 @@ const MINIMUM_LINE_HEIGHT: f32 = 8.;
@@ -88,11 +44,55 @@ index 348939c..248940d 100644
  pub(in crate::workbench) fn bare_font_info(family: &'static str, weight: FontWeight, font_size: f32, line_height: f32, zoom: f32) -> EditorFont {
      let line_height = match line_height {
          0. => GOLDEN_LINE_HEIGHT_RATIO * font_size,
+diff --git a/native/crates/app/src/workbench/editor_view/font_info/tests.rs b/native/crates/app/src/workbench/editor_view/font_info/tests.rs
+index 4ccc2e8..0efd1b3 100644
+--- a/native/crates/app/src/workbench/editor_view/font_info/tests.rs
++++ b/native/crates/app/src/workbench/editor_view/font_info/tests.rs
+@@ -273,3 +273,39 @@ fn editor_font_ligatures_resolves_like_upstream(cx: &mut gpui::TestAppContext) {
+     });
+     std::fs::remove_dir_all(dir).unwrap();
+ }
++
++#[cfg(target_os = "macos")]
++#[test]
++fn changing_only_the_fallback_updates_the_editor_layout() {
++    let mut app = gpui::TestAppContext::build_with_text_system(gpui::TestDispatcher::new(0), None, gpui_platform::current_text_system());
++    let text = "A한글B";
++    let (workbench, cx, _, _) = crate::workbench::goto_symbol::tests::open(&mut app, "editor-fallback", text);
++    let mut previous = None;
++    for fallback in ["AppleGothic", "Apple SD Gothic Neo"] {
++        workbench.update_in(cx, |workbench, window, cx| {
++            workbench.update_setting("editor.fontFamily", serde_json::json!(format!("Menlo, '{fallback}'")));
++            window.refresh();
++            cx.notify();
++        });
++        cx.run_until_parked();
++        workbench.update_in(cx, |workbench, window, _| {
++            let editor = workbench.editors.active().unwrap();
++            let metrics = workbench.editor_metrics(editor, window);
++            let fallbacks = gpui::FontFallbacks::from_fonts(vec![fallback.to_owned()]);
++            assert_eq!(workbench.active_editor_font_info().fallbacks, Some(&fallbacks));
++            assert_eq!(workbench.global_editor_font_info().fallbacks, Some(&fallbacks));
++            let run = gpui::TextStyle { font_family: "Menlo".into(), font_fallbacks: Some(fallbacks), ..Default::default() }.to_run(text.len());
++            let line = window.text_system().shape_line(text.into(), gpui::px(metrics.font_size), &[run], None);
++            let layout = editor.line_layout(0);
++            for (column, (byte, _)) in text.char_indices().enumerate() {
++                let x = f32::from(line.x_for_index(byte));
++                assert!((layout.x(column) * metrics.char_width - x).abs() < 0.01);
++                assert_eq!(layout.column_at(x / metrics.char_width), column);
++            }
++            let (start, end) = layout.range(1, 3);
++            let width = f32::from(line.x_for_index("A한글".len()) - line.x_for_index(1));
++            assert!(((end - start) * metrics.char_width - width).abs() < 0.01);
++            assert_ne!(previous.replace(width), Some(width));
++        });
++    }
++}
 diff --git a/native/crates/app/src/workbench/markdown_view.rs b/native/crates/app/src/workbench/markdown_view.rs
-index d303ec8..ff96b6e 100644
+index 00ef7fc..b50a8ea 100644
 --- a/native/crates/app/src/workbench/markdown_view.rs
 +++ b/native/crates/app/src/workbench/markdown_view.rs
-@@ -7,7 +7,7 @@ use gpui::{prelude::FluentBuilder as _, AnyElement, BorderStyle, Context, Div, F
+@@ -7,7 +7,7 @@ use gpui::{prelude::FluentBuilder as _, AnyElement, BorderStyle, ClickEvent, Con
  use serde_json::Value;
  
  use super::Workbench;
