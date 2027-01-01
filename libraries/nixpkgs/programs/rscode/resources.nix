@@ -77,6 +77,8 @@ stdenv.mkDerivation {
     (cd upstream && ${trimAgents})
     # GNU cp lacks the macOS clone flag.
     substituteInPlace port/tools/build/build-exthost --replace-fail "'-cR'" "'-R'"
+    # bash can segfault on macOS when it restores the locale in a forked subshell.
+    substituteInPlace port/tools/build/fetch-builtin-extensions --replace-fail "LC_ALL=C sed" "env LC_ALL=C sed"
     substituteInPlace port/tools/tsrs/package.ts \
       --replace-fail 'await fetchTypescript(typescript);' ""
     substituteInPlace port/tools/package/app-files.ts \

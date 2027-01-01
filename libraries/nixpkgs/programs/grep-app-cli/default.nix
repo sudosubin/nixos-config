@@ -1,4 +1,5 @@
 {
+  aws-lc,
   fetchFromGitHub,
   installShellFiles,
   lib,
@@ -10,23 +11,26 @@
 
 rustPlatform.buildRustPackage (finalAttrs: {
   pname = "grep-app-cli";
-  version = "0.1.6";
+  version = "0.2.0";
 
   src = fetchFromGitHub {
     owner = "sudosubin";
     repo = "grep-app-cli";
     tag = "v${finalAttrs.version}";
-    hash = "sha256-r13/X4s4v7YRn9dHHYfevBz+k3RCGy4h3KLb/YyDMeo=";
+    hash = "sha256-HlrnCADTvt76NEgGXQ4MzM3jqh93UY8V7YfMQpPfZS0=";
   };
 
-  cargoHash = "sha256-i8y4lTRaTu1bxFP1/JlCgZNFLmMVSK0+zuRZNs7HK6U=";
+  cargoHash = "sha256-z6uYS1LTm3yk2a2OhmGU+XhTUrFMY4s7RZnLXSkHS9o=";
 
   nativeBuildInputs = [
     installShellFiles
     pkg-config
   ];
 
-  buildInputs = [ oniguruma ];
+  buildInputs = [
+    aws-lc
+    oniguruma
+  ];
 
   postInstall = ''
     installShellCompletion --cmd grep-app-cli \

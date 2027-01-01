@@ -7,19 +7,19 @@
 
 buildNpmPackage (finalAttrs: {
   pname = "material-icon-theme";
-  version = "5.41.0";
+  version = "5.42.0";
 
   src = fetchFromGitHub {
     owner = "material-extensions";
     repo = "vscode-material-icon-theme";
     tag = "v${finalAttrs.version}";
-    hash = "sha256-MUN7RPibcWK4kGqG2AnkfYHEt1bADH8khpA84s3tipE=";
+    hash = "sha256-AFSg3lZnpX/Os8eABzuoSFSIjM6Z1tMPpqnZYQP0gXs=";
   };
 
   nodejs = nodejs_24;
-  npmDepsHash = "sha256-AzKqn6DTF6z6abHKb8XFBMxbzxfQvcFQGy0j/qQY0jk=";
+  npmDepsHash = "sha256-eLF09sCdH+SsiJIwePAsaKHBqIQ5VSsbkkISv+53N7A=";
 
-  # upstream's lockfile lacks resolved URLs for most packages (npm/cli#6301), so ship a regenerated one
+  # upstream's lockfile lacks resolved URLs for some packages (npm/cli#6301), so ship a regenerated one
   postPatch = ''
     cp ${./package-lock.json} package-lock.json
   '';

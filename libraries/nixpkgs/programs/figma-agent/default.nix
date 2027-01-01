@@ -7,16 +7,16 @@
 
 rustPlatform.buildRustPackage (finalAttrs: {
   pname = "figma-agent";
-  version = "0.2.5";
+  version = "0.2.6";
 
   src = fetchFromGitHub {
     owner = "sudosubin";
     repo = "figma-agent";
     tag = "v${finalAttrs.version}";
-    hash = "sha256-Wh69R0XtLOE6TT3xTkahPGHQN6ukbRU2243STQFuz3c=";
+    hash = "sha256-eiNXw1vaSknNPSzJK8ho0ejdZPUN1bDq3LLOQdggojo=";
   };
 
-  cargoHash = "sha256-0iSaV6p4tN9Ml1owmVTJxx3pJZHnl7hSKqluRcWw/J0=";
+  cargoHash = "sha256-VDYRB/Z+AGCc/wUaVn7bYM0McoSdZZZZkp6SBqmpjPY=";
 
   passthru.updateScript = nix-update-script { };
 
