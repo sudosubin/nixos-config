@@ -8,6 +8,7 @@
       agents = {
         # Paseo sets its own modes, so skip approvals and sandboxes per provider
         providers = {
+          claude.env.CLAUDE_CODE_RETRY_WATCHDOG = "1";
           claude.options.extraArgs.dangerously-skip-permissions = null;
           codex.options = {
             approval_policy = "never";
